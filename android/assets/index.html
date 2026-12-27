@@ -1,0 +1,2402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>CineGemini AI Studio — Script to Video &amp; Editor</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+    <style>
+    :root {
+      --background: #0b0e14;
+      --content: #121722;
+      --card: #161c28;
+      --sidebar: #101520;
+      --card-border: #252f42;
+      --border: #252f42;
+      --foreground: #f3f6fb;
+      --muted-foreground: #96a3ba;
+      --placeholder: #68758c;
+      --code-foreground: #dbe7ff;
+      --primary: #3b82f6;
+      --primary-foreground: #ffffff;
+      --secondary: #1e293b;
+      --secondary-foreground: #e2e8f0;
+      --accent: #0ea5e9;
+      --link: #60a5fa;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --error: #ef4444;
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --background: #f6f7fa;
+        --content: #eef1f6;
+        --card: #ffffff;
+        --sidebar: #ffffff;
+        --card-border: #dce2ec;
+        --border: #dce2ec;
+        --foreground: #0f172a;
+        --muted-foreground: #556275;
+        --placeholder: #8a96a8;
+        --code-foreground: #1e293b;
+        --primary: #2563eb;
+        --primary-foreground: #ffffff;
+        --secondary: #e2e8f0;
+        --secondary-foreground: #0f172a;
+        --accent: #0284c7;
+        --link: #2563eb;
+        --success: #16a34a;
+        --warning: #d97706;
+        --error: #dc2626;
+      }
+    }
+  </style>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--foreground);
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    input[type="range"] { accent-color: var(--primary); }
+    .tab-btn[aria-selected="true"] {
+      background: var(--primary);
+      color: var(--primary-foreground);
+      border-color: var(--primary);
+    }
+    .mobile-tab[aria-selected="true"] {
+      color: var(--primary);
+    }
+    .chip-active {
+      background: var(--primary) !important;
+      color: var(--primary-foreground) !important;
+      border-color: var(--primary) !important;
+    }
+    .scene-active {
+      border-color: var(--primary) !important;
+      box-shadow: 0 0 0 1px var(--primary);
+    }
+    .safe-bottom {
+      padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .panel-anim { animation: fadeIn 0.2s ease-out; }
+    .player-stage {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--content);
+      border-radius: 0.75rem;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .player-stage canvas {
+      display: block;
+      max-width: 100%;
+      max-height: 460px;
+      width: auto;
+      height: auto;
+      border-radius: 0.375rem;
+    }
+    .timeline-track {
+      display: flex;
+      gap: 4px;
+      min-width: max-content;
+    }
+    pre code {
+      color: var(--code-foreground);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    .toast-enter { animation: fadeIn 0.18s ease-out; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-full pb-20 md:pb-6">
+
+  <!-- Sticky Top App Bar -->
+  <header class="sticky top-0 z-30 bg-[var(--card)] border-b border-[var(--border)]">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 h-14 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center shrink-0">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="4" width="20" height="16" rx="2.5"></rect>
+            <polygon points="10,9 16,12 10,15" fill="currentColor" stroke="none"></polygon>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm font-semibold leading-tight truncate tracking-tight">CineGemini Studio</h1>
+          <p class="text-xs text-[var(--muted-foreground)] truncate" id="header-active-model">gemini-helium · gemini-omni-1.2-flash</p>
+        </div>
+      </div>
+
+      <!-- Desktop Navigation Tabs -->
+      <nav class="hidden md:flex items-center gap-1" role="tablist" aria-label="Studio Navigation">
+        <button role="tab" data-tab="create" aria-selected="true" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium border border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition cursor-pointer">Create</button>
+        <button role="tab" data-tab="editor" aria-selected="false" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium border border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition cursor-pointer">Editor</button>
+        <button role="tab" data-tab="voice" aria-selected="false" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium border border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition cursor-pointer">Voice &amp; Live</button>
+        <button role="tab" data-tab="models" aria-selected="false" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium border border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition cursor-pointer">Models (45)</button>
+        <button role="tab" data-tab="export" aria-selected="false" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium border border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition cursor-pointer">Export &amp; SDK</button>
+      </nav>
+
+      <!-- Actions -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btn-mode-badge" type="button" onclick="openSettings()" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] hover:border-[var(--primary)] transition cursor-pointer">
+          <span id="mode-label">Preview Mode</span>
+        </button>
+        <button id="btn-settings" type="button" onclick="openSettings()" aria-label="API Settings" class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] hover:border-[var(--primary)] transition flex items-center gap-1.5 cursor-pointer">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+          <span class="hidden sm:inline">API Key</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="max-w-7xl mx-auto px-3 sm:px-5 pt-4">
+
+    <!-- ==================== TAB 1: CREATE ==================== -->
+    <section id="tab-create" class="panel-anim">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+        <!-- Left Column: Script & Generation Controls -->
+        <div class="lg:col-span-6 space-y-4 min-w-0">
+
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h2 class="text-base font-semibold tracking-tight">Topic or Script to Video</h2>
+                <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Apna topic ya script likhein (Hindi, Hinglish ya English) aur AI poori video timeline taiyar kar dega.</p>
+              </div>
+              <button type="button" onclick="loadSamplePrompt()" class="shrink-0 text-xs font-medium px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] hover:border-[var(--primary)] transition cursor-pointer">Try Sample</button>
+            </div>
+
+            <!-- Input Mode Toggle -->
+            <div class="flex gap-1.5 p-1 bg-[var(--content)] rounded-lg border border-[var(--border)] w-fit">
+              <button type="button" id="mode-topic-btn" onclick="setInputMode('topic')" class="px-3 py-1 rounded-md text-xs font-medium transition chip-active cursor-pointer">Topic Idea</button>
+              <button type="button" id="mode-script-btn" onclick="setInputMode('script')" class="px-3 py-1 rounded-md text-xs font-medium transition text-[var(--muted-foreground)] cursor-pointer">Full Script</button>
+            </div>
+
+            <!-- Topic / Script Input -->
+            <div>
+              <label for="script-input" class="sr-only">Topic or script</label>
+              <textarea id="script-input" rows="4" class="w-full rounded-lg border border-[var(--border)] bg-[var(--content)] px-3 py-2.5 text-sm text-[var(--foreground)] placeholder-[var(--placeholder)] focus:outline-none focus:border-[var(--primary)] resize-y" placeholder="Example: 2027 mein AI Smartphones kaise badal denge hamari life — fast energetic reel script in Hinglish..."></textarea>
+            </div>
+
+            <!-- Aspect Ratio -->
+            <div>
+              <div class="text-xs font-medium text-[var(--muted-foreground)] mb-1.5">Aspect Ratio</div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="ratio-chips">
+                <button type="button" data-ratio="9:16" class="ratio-chip chip-active px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--content)] text-xs font-medium cursor-pointer transition">9:16 Reels</button>
+                <button type="button" data-ratio="16:9" class="ratio-chip px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--content)] text-xs font-medium cursor-pointer transition">16:9 YouTube</button>
+                <button type="button" data-ratio="1:1" class="ratio-chip px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--content)] text-xs font-medium cursor-pointer transition">1:1 Square</button>
+                <button type="button" data-ratio="4:5" class="ratio-chip px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--content)] text-xs font-medium cursor-pointer transition">4:5 Feed</button>
+              </div>
+            </div>
+
+            <!-- Visual Style -->
+            <div>
+              <div class="text-xs font-medium text-[var(--muted-foreground)] mb-1.5">Visual Style</div>
+              <div class="flex gap-2 overflow-x-auto no-scrollbar sm:flex-wrap pb-1" id="style-chips">
+                <button type="button" data-style="cinematic" class="style-chip chip-active whitespace-nowrap px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--content)] text-xs font-medium cursor-pointer transition">Cinematic Film</button>
+                <button type="button" data-style="tech" class="style-chip whitespace-nowrap px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--content)] text-xs font-medium cursor-pointer transition">Tech Explainer</button>
+                <button type="button" data-style="documentary" class="style-chip whitespace-nowrap px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--content)] text-xs font-medium cursor-pointer transition">Documentary</button>
+                <button type="button" data-style="viral" class="style-chip whitespace-nowrap px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--content)] text-xs font-medium cursor-pointer transition">Viral Reels</button>
+                <button type="button" data-style="minimal" class="style-chip whitespace-nowrap px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--content)] text-xs font-medium cursor-pointer transition">Minimal Editorial</button>
+                <button type="button" data-style="anime" class="style-chip whitespace-nowrap px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--content)] text-xs font-medium cursor-pointer transition">Stylized Horizon</button>
+              </div>
+            </div>
+
+            <!-- Duration / Language Row -->
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+              <div>
+                <label for="opt-duration" class="block text-xs text-[var(--muted-foreground)] mb-1">Target Length</label>
+                <select id="opt-duration" class="w-full rounded-lg border border-[var(--border)] bg-[var(--content)] px-2.5 py-2 text-xs text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]">
+                  <option value="4">15–20s (4 scenes)</option>
+                  <option value="5" selected>30s (5 scenes)</option>
+                  <option value="7">45–60s (7 scenes)</option>
+                </select>
+              </div>
+              <div>
+                <label for="opt-lang" class="block text-xs text-[var(--muted-foreground)] mb-1">Voice Language</label>
+                <select id="opt-lang" class="w-full rounded-lg border border-[var(--border)] bg-[var(--content)] px-2.5 py-2 text-xs text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]">
+                  <option value="hinglish" selected>Hinglish</option>
+                  <option value="hi-IN">Hindi (हिन्दी)</option>
+                  <option value="en-IN">English (India)</option>
+                  <option value="en-US">English (US)</option>
+                </select>
+              </div>
+              <div class="col-span-2 sm:col-span-1">
+                <label for="opt-thinking" class="block text-xs text-[var(--muted-foreground)] mb-1">Thinking Level</label>
+                <select id="opt-thinking" class="w-full rounded-lg border border-[var(--border)] bg-[var(--content)] px-2.5 py-2 text-xs text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]">
+                  <option value="minimal">Minimal (Fastest)</option>
+                  <option value="low">Low</option>
+                  <option value="medium" selected>Medium (Balanced)</option>
+                  <option value="high">High (Deep)</option>
+                  <option value="xhigh">xHigh (Max)</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Model Pipeline Selectors -->
+            <details class="border-t border-[var(--border)] pt-3" open>
+              <summary class="text-xs font-semibold text-[var(--foreground)] cursor-pointer select-none flex items-center justify-between">
+                <span>Gemini Model Pipeline</span>
+                <span class="text-[var(--muted-foreground)] font-normal">Tap to change</span>
+              </summary>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-3">
+                <div>
+                  <label for="sel-brain" class="block text-xs text-[var(--muted-foreground)] mb-1">Brain / Script Model</label>
+                  <select id="sel-brain" class="model-select w-full rounded-lg border border-[var(--border)] bg-[var(--content)] px-2.5 py-2 text-xs text-[var(--foreground)]"></select>
+                </div>
+                <div>
+                  <label for="sel-video" class="block text-xs text-[var(--muted-foreground)] mb-1">Video Generation Model</label>
+                  <select id="sel-video" class="model-select w-full rounded-lg border border-[var(--border)] bg-[var(--content)] px-2.5 py-2 text-xs text-[var(--foreground)]"></select>
+                </div>
+                <div>
+                  <label for="sel-image" class="block text-xs text-[var(--muted-foreground)] mb-1">Keyframe Image (Nano Banana)</label>
+                  <select id="sel-image" class="model-select w-full rounded-lg border border-[var(--border)] bg-[var(--content)] px-2.5 py-2 text-xs text-[var(--foreground)]"></select>
+                </div>
+                <div>
+                  <label for="sel-tts" class="block text-xs text-[var(--muted-foreground)] mb-1">Voice / TTS Model</label>
+                  <select id="sel-tts" class="model-select w-full rounded-lg border border-[var(--border)] bg-[var(--content)] px-2.5 py-2 text-xs text-[var(--foreground)]"></select>
+                </div>
+                <div class="sm:col-span-2">
+                  <label for="sel-music" class="block text-xs text-[var(--muted-foreground)] mb-1">Music / Soundtrack (Lyria)</label>
+                  <select id="sel-music" class="model-select w-full rounded-lg border border-[var(--border)] bg-[var(--content)] px-2.5 py-2 text-xs text-[var(--foreground)]"></select>
+                </div>
+              </div>
+            </details>
+
+            <!-- Generate CTA -->
+            <div class="flex flex-col sm:flex-row gap-2 pt-1">
+              <button id="btn-generate" type="button" onclick="generateVideo()" class="flex-1 py-2.5 px-4 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-semibold hover:opacity-90 active:scale-[0.99] transition flex items-center justify-center gap-2 cursor-pointer">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 2l2.4 7.2H22l-6 4.4 2.3 7.2L12 16.4 5.7 20.8 8 13.6 2 9.2h7.6z"></path>
+                </svg>
+                <span>Generate Video Storyboard</span>
+              </button>
+              <button type="button" onclick="switchTab('editor')" class="py-2.5 px-3.5 rounded-lg border border-[var(--border)] bg-[var(--content)] text-xs font-medium text-[var(--foreground)] hover:border-[var(--primary)] transition cursor-pointer">Open Editor</button>
+            </div>
+
+            <div id="gen-status" class="hidden text-xs rounded-lg border border-[var(--border)] bg-[var(--content)] px-3 py-2 text-[var(--muted-foreground)]"></div>
+          </div>
+
+          <!-- Quick Presets -->
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5">
+            <div class="text-xs font-medium text-[var(--muted-foreground)] mb-2">One-Tap Starter Templates</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button type="button" onclick="useTemplate('tech')" class="text-left p-2.5 rounded-lg border border-[var(--border)] bg-[var(--content)] hover:border-[var(--primary)] transition cursor-pointer">
+                <div class="text-xs font-semibold">AI Tech Reel (9:16)</div>
+                <div class="text-xs text-[var(--muted-foreground)] mt-0.5 truncate">Gemini 4 agents explaining future phones</div>
+              </button>
+              <button type="button" onclick="useTemplate('history')" class="text-left p-2.5 rounded-lg border border-[var(--border)] bg-[var(--content)] hover:border-[var(--primary)] transition cursor-pointer">
+                <div class="text-xs font-semibold">Documentary (16:9)</div>
+                <div class="text-xs text-[var(--muted-foreground)] mt-0.5 truncate">India's space journey &amp; next frontier</div>
+              </button>
+              <button type="button" onclick="useTemplate('promo')" class="text-left p-2.5 rounded-lg border border-[var(--border)] bg-[var(--content)] hover:border-[var(--primary)] transition cursor-pointer">
+                <div class="text-xs font-semibold">Product Launch (1:1)</div>
+                <div class="text-xs text-[var(--muted-foreground)] mt-0.5 truncate">Sleek creator tool ad with bold captions</div>
+              </button>
+              <button type="button" onclick="useTemplate('story')" class="text-left p-2.5 rounded-lg border border-[var(--border)] bg-[var(--content)] hover:border-[var(--primary)] transition cursor-pointer">
+                <div class="text-xs font-semibold">Motivational Short (9:16)</div>
+                <div class="text-xs text-[var(--muted-foreground)] mt-0.5 truncate">Subah ki 3 habits jo life badal de</div>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Sticky Live Preview Player -->
+        <div class="lg:col-span-6 space-y-3 lg:sticky lg:top-18 min-w-0">
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-xs font-semibold truncate" id="preview-project-title">Untitled AI Video</div>
+                <div class="text-xs text-[var(--muted-foreground)]" id="preview-meta">9:16 · 5 scenes · 00:00 / 00:25</div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" id="btn-toggle-voice" onclick="toggleVoiceover()" title="Toggle Voiceover" class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--content)] text-xs font-medium cursor-pointer transition">Voice: On</button>
+                <button type="button" id="btn-toggle-music" onclick="toggleMusic()" title="Toggle Background Music" class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--content)] text-xs font-medium cursor-pointer transition">Music: On</button>
+              </div>
+            </div>
+
+            <!-- Shared Live Player Canvas Mount -->
+            <div id="player-mount-create">
+              <div id="player-widget" class="space-y-2.5">
+                <div class="player-stage p-2">
+                  <canvas id="video-canvas" width="540" height="960"></canvas>
+                </div>
+
+                <!-- Transport Controls -->
+                <div class="flex items-center gap-2.5">
+                  <button type="button" id="btn-play" onclick="togglePlay()" aria-label="Play or pause preview" class="w-9 h-9 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center shrink-0 hover:opacity-90 transition cursor-pointer">
+                    <svg id="icon-play" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6,4 20,12 6,20"></polygon></svg>
+                    <svg id="icon-pause" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>
+                  </button>
+                  <button type="button" onclick="restartPlayback()" aria-label="Restart" class="w-8 h-8 rounded-lg border border-[var(--border)] bg-[var(--content)] flex items-center justify-center shrink-0 cursor-pointer">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
+                  </button>
+                  <input id="scrub-slider" type="range" min="0" max="1000" value="0" class="flex-1 min-w-0 cursor-pointer" oninput="scrubTo(this.value)" />
+                  <span id="time-readout" class="text-xs font-mono tabular-nums text-[var(--muted-foreground)] shrink-0">00:00</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Compact Scene Strip -->
+            <div class="flex gap-2 overflow-x-auto no-scrollbar sm:grid sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 pt-1" id="create-scene-strip"></div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: EDITOR ==================== -->
+    <section id="tab-editor" class="hidden panel-anim space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+        <!-- Editor Preview Mount -->
+        <div class="lg:col-span-5 bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-3 min-w-0">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-sm font-semibold">Live Monitor</h2>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="switchTab('export')" class="px-2.5 py-1 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium cursor-pointer">Export WebM</button>
+            </div>
+          </div>
+          <div id="player-mount-editor"></div>
+
+          <!-- Conversational AI Edit Bar (Gemini Omni Flash style) -->
+          <form onsubmit="applyConversationalEdit(event)" class="pt-2 border-t border-[var(--border)] space-y-2">
+            <label for="ai-edit-input" class="block text-xs font-medium text-[var(--muted-foreground)]">Conversational AI Edit (<span class="font-mono">gemini-omni-1.2-flash</span>)</label>
+            <div class="flex gap-2">
+              <input id="ai-edit-input" type="text" placeholder="e.g. 'noir color grade lagao' or 'fast pacing karo'" class="flex-1 min-w-0 rounded-lg border border-[var(--border)] bg-[var(--content)] px-3 py-2 text-xs text-[var(--foreground)] placeholder-[var(--placeholder)] focus:outline-none focus:border-[var(--primary)]" />
+              <button type="submit" class="px-3 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium shrink-0 cursor-pointer">Apply</button>
+            </div>
+            <div class="flex gap-1.5 overflow-x-auto no-scrollbar">
+              <button type="button" onclick="quickEdit('make pacing faster')" class="whitespace-nowrap text-xs px-2 py-1 rounded border border-[var(--border)] bg-[var(--content)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">Faster cuts</button>
+              <button type="button" onclick="quickEdit('teal orange cinematic grade')" class="whitespace-nowrap text-xs px-2 py-1 rounded border border-[var(--border)] bg-[var(--content)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">Teal &amp; Orange</button>
+              <button type="button" onclick="quickEdit('switch to bold viral captions')" class="whitespace-nowrap text-xs px-2 py-1 rounded border border-[var(--border)] bg-[var(--content)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">Viral Captions</button>
+              <button type="button" onclick="quickEdit('switch to 16:9 widescreen')" class="whitespace-nowrap text-xs px-2 py-1 rounded border border-[var(--border)] bg-[var(--content)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">16:9 Wide</button>
+              <button type="button" onclick="quickEdit('noir dramatic black and white')" class="whitespace-nowrap text-xs px-2 py-1 rounded border border-[var(--border)] bg-[var(--content)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">Noir B&amp;W</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Scene Inspector + Color & Captions -->
+        <div class="lg:col-span-7 space-y-4 min-w-0">
+
+          <!-- Selected Scene Inspector -->
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-sm font-semibold" id="inspector-title">Scene 1 Inspector</h2>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="moveScene(-1)" class="px-2 py-1 rounded border border-[var(--border)] bg-[var(--content)] text-xs cursor-pointer" title="Move left">←</button>
+                <button type="button" onclick="moveScene(1)" class="px-2 py-1 rounded border border-[var(--border)] bg-[var(--content)] text-xs cursor-pointer" title="Move right">→</button>
+                <button type="button" onclick="duplicateScene()" class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--content)] text-xs cursor-pointer">Duplicate</button>
+                <button type="button" onclick="addNewScene()" class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--content)] text-xs cursor-pointer">+ Add</button>
+                <button type="button" onclick="deleteScene()" class="px-2.5 py-1 rounded border border-[var(--border)] text-xs text-[var(--error)] cursor-pointer">Delete</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="ed-title" class="block text-xs text-[var(--muted-foreground)] mb-1">Scene Title / Headline</label>
+                <input id="ed-title" type="text" oninput="updateSceneField('title', this.value)" class="w-full rounded-lg border border-[var(--border)] bg-[var(--content)] px-3 py-2 text-xs text-[var(--foreground)]" />
+              </div>
+              <div>
+                <label for="ed-duration" class="block text-xs text-[var(--muted-foreground)] mb-1">Duration: <span id="ed-dur-val" class="font-mono text-[var(--foreground)]">5.0s</span></label>
+                <input id="ed-duration" type="range" min="2" max="15" step="0.5" value="5" oninput="updateSceneField('duration', parseFloat(this.value))" class="w-full mt-2 cursor-pointer" />
+              </div>
+            </div>
+
+            <div>
+              <label for="ed-narration" class="block text-xs text-[var(--muted-foreground)] mb-1">Voiceover &amp; Auto-Caption Script</label>
+              <textarea id="ed-narration" rows="2" oninput="updateSceneField('narration', this.value)" class="w-full rounded-lg border border-[var(--border)] bg-[var(--content)] px-3 py-2 text-xs text-[var(--foreground)] resize-y"></textarea>
+            </div>
+
+            <div>
+              <label for="ed-prompt" class="block text-xs text-[var(--muted-foreground)] mb-1">Visual Prompt (<span class="font-mono">gemini-omni-1.2-flash / nano-banana-3</span>)</label>
+              <textarea id="ed-prompt" rows="2" oninput="updateSceneField('visualPrompt', this.value)" class="w-full rounded-lg border border-[var(--border)] bg-[var(--content)] px-3 py-2 text-xs text-[var(--foreground)] resize-y"></textarea>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+              <div>
+                <label for="ed-camera" class="block text-xs text-[var(--muted-foreground)] mb-1">Camera Move</label>
+                <select id="ed-camera" onchange="updateSceneField('camera', this.value)" class="w-full rounded-lg border border-[var(--border)] bg-[var(--content)] px-2.5 py-2 text-xs text-[var(--foreground)]">
+                  <option value="zoom-in">Slow Zoom In</option>
+                  <option value="zoom-out">Dolly Out</option>
+                  <option value="pan-right">Pan Right</option>
+                  <option value="pan-left">Pan Left</option>
+                  <option value="static">Steady Tripod</option>
+                </select>
+              </div>
+              <div>
+                <label for="ed-transition" class="block text-xs text-[var(--muted-foreground)] mb-1">Transition</label>
+                <select id="ed-transition" onchange="updateSceneField('transition', this.value)" class="w-full rounded-lg border border-[var(--border)] bg-[var(--content)] px-2.5 py-2 text-xs text-[var(--foreground)]">
+                  <option value="fade">Cross Dissolve</option>
+                  <option value="zoom">Zoom Punch</option>
+                  <option value="slide">Slide Wipe</option>
+                  <option value="cut">Hard Cut</option>
+                </select>
+              </div>
+              <div class="col-span-2 sm:col-span-1">
+                <label for="ed-motif" class="block text-xs text-[var(--muted-foreground)] mb-1">Visual Backdrop</label>
+                <select id="ed-motif" onchange="updateSceneField('motif', this.value)" class="w-full rounded-lg border border-[var(--border)] bg-[var(--content)] px-2.5 py-2 text-xs text-[var(--foreground)]">
+                  <option value="waves">Kinetic Waves</option>
+                  <option value="orb">Studio Horizon</option>
+                  <option value="bars">Tech Spectrum</option>
+                  <option value="rays">Cinema Light Rays</option>
+                  <option value="stars">Deep Space Drift</option>
+                  <option value="frames">Editorial Motion</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Color Grading & Caption Controls -->
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="space-y-2">
+                <div class="text-xs font-semibold">Color Grading LUT</div>
+                <div class="flex flex-wrap gap-1.5" id="grade-chips">
+                  <button type="button" data-grade="natural" class="grade-chip chip-active px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--content)] text-xs cursor-pointer">Natural</button>
+                  <button type="button" data-grade="teal" class="grade-chip px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--content)] text-xs cursor-pointer">Teal &amp; Orange</button>
+                  <button type="button" data-grade="warm" class="grade-chip px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--content)] text-xs cursor-pointer">Golden Hour</button>
+                  <button type="button" data-grade="noir" class="grade-chip px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--content)] text-xs cursor-pointer">Noir B&amp;W</button>
+                  <button type="button" data-grade="crisp" class="grade-chip px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--content)] text-xs cursor-pointer">Crisp Tech</button>
+                </div>
+                <div class="grid grid-cols-3 gap-2 pt-1">
+                  <label class="text-xs text-[var(--muted-foreground)]">Bright
+                    <input type="range" id="grade-bright" min="70" max="135" value="100" oninput="updateGrade()" class="w-full" />
+                  </label>
+                  <label class="text-xs text-[var(--muted-foreground)]">Contrast
+                    <input type="range" id="grade-contrast" min="70" max="150" value="105" oninput="updateGrade()" class="w-full" />
+                  </label>
+                  <label class="text-xs text-[var(--muted-foreground)]">Color
+                    <input type="range" id="grade-sat" min="0" max="180" value="110" oninput="updateGrade()" class="w-full" />
+                  </label>
+                </div>
+              </div>
+
+              <div class="space-y-2">
+                <div class="text-xs font-semibold">Auto-Caption Style</div>
+                <div class="flex flex-wrap gap-1.5" id="caption-chips">
+                  <button type="button" data-cap="wordpop" class="cap-chip chip-active px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--content)] text-xs cursor-pointer">Word Pop</button>
+                  <button type="button" data-cap="cinema" class="cap-chip px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--content)] text-xs cursor-pointer">Cinema Bar</button>
+                  <button type="button" data-cap="viral" class="cap-chip px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--content)] text-xs cursor-pointer">Bold Viral</button>
+                  <button type="button" data-cap="minimal" class="cap-chip px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--content)] text-xs cursor-pointer">Minimal</button>
+                  <button type="button" data-cap="off" class="cap-chip px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--content)] text-xs cursor-pointer">Off</button>
+                </div>
+                <div class="pt-1">
+                  <label class="block text-xs text-[var(--muted-foreground)] mb-1">Music Mood (<span class="font-mono">lyria-4</span>)</label>
+                  <select id="ed-music-mood" onchange="state.musicMood = this.value; restartMusicIfPlaying()" class="w-full rounded-lg border border-[var(--border)] bg-[var(--content)] px-2.5 py-1.5 text-xs text-[var(--foreground)]">
+                    <option value="cinematic">Cinematic Ambient</option>
+                    <option value="energetic">Energetic Pulse</option>
+                    <option value="lofi">Warm Lo-Fi</option>
+                    <option value="documentary">Documentary Tension</option>
+                    <option value="minimal">Soft Corporate</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Full Multi-Track Timeline -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="text-xs font-semibold">Multi-Track Timeline</div>
+          <span class="text-xs text-[var(--muted-foreground)] font-mono" id="timeline-total-label">Total: 25.0s</span>
+        </div>
+        <div class="overflow-x-auto pb-2">
+          <div class="space-y-1.5 min-w-max">
+            <div class="flex items-center gap-2">
+              <span class="w-20 text-xs text-[var(--muted-foreground)] shrink-0">Video</span>
+              <div id="tl-video" class="timeline-track"></div>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="w-20 text-xs text-[var(--muted-foreground)] shrink-0">Voice TTS</span>
+              <div id="tl-audio" class="timeline-track"></div>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="w-20 text-xs text-[var(--muted-foreground)] shrink-0">Captions</span>
+              <div id="tl-captions" class="timeline-track"></div>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="w-20 text-xs text-[var(--muted-foreground)] shrink-0">Lyria BGM</span>
+              <div id="tl-music" class="timeline-track"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: VOICE & LIVE STUDIO ==================== -->
+    <section id="tab-voice" class="hidden panel-anim space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+        <!-- Expressive TTS Studio -->
+        <div class="lg:col-span-7 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3.5 min-w-0">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h2 class="text-base font-semibold tracking-tight">Gemini Voice &amp; TTS Studio</h2>
+              <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Studio-grade voiceover with inline stage directions (<span class="font-mono">[whispers]</span>, <span class="font-mono">[excited]</span>), 130 languages &amp; 2-speaker dialogue.</p>
+            </div>
+            <button type="button" id="tts-speaker-mode" onclick="toggleDualSpeaker()" class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--content)] text-xs font-medium cursor-pointer">Mode: Single Speaker</button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="voice-model-select" class="block text-xs text-[var(--muted-foreground)] mb-1">Voice / Live Model</label>
+              <select id="voice-model-select" onchange="state.models.tts = this.value; syncModelSelects()" class="w-full rounded-lg border border-[var(--border)] bg-[var(--content)] px-2.5 py-2 text-xs text-[var(--foreground)]"></select>
+            </div>
+            <div>
+              <label for="voice-persona-select" class="block text-xs text-[var(--muted-foreground)] mb-1">Speaker A Voice Persona</label>
+              <select id="voice-persona-select" class="w-full rounded-lg border border-[var(--border)] bg-[var(--content)] px-2.5 py-2 text-xs text-[var(--foreground)]">
+                <option value="Kore">Kore — Firm, Studio Narrator</option>
+                <option value="Puck">Puck — Upbeat, Creator Reel</option>
+                <option value="Charon">Charon — Deep, Documentary</option>
+                <option value="Aoede">Aoede — Breezy, Warm Host</option>
+                <option value="Fenrir">Fenrir — Excitable, Trailer</option>
+                <option value="Leda">Leda — Youthful, Friendly</option>
+                <option value="Orus">Orus — Calm, Explainer</option>
+                <option value="Zephyr">Zephyr — Bright, Podcast</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="speaker-b-row" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="voice-persona-b" class="block text-xs text-[var(--muted-foreground)] mb-1">Speaker B Voice Persona</label>
+              <select id="voice-persona-b" class="w-full rounded-lg border border-[var(--border)] bg-[var(--content)] px-2.5 py-2 text-xs text-[var(--foreground)]">
+                <option value="Puck" selected>Puck — Upbeat Co-host</option>
+                <option value="Aoede">Aoede — Warm Co-host</option>
+                <option value="Charon">Charon — Deep Interviewer</option>
+                <option value="Kore">Kore — Studio Host</option>
+              </select>
+            </div>
+            <div>
+              <label for="voice-style-dir" class="block text-xs text-[var(--muted-foreground)] mb-1">Acting Direction Prompt</label>
+              <input id="voice-style-dir" type="text" placeholder="e.g. Speak like an energetic Hindi tech YouTuber" class="w-full rounded-lg border border-[var(--border)] bg-[var(--content)] px-2.5 py-2 text-xs text-[var(--foreground)]" />
+            </div>
+          </div>
+
+          <!-- Audio Direction Tags -->
+          <div>
+            <div class="text-xs text-[var(--muted-foreground)] mb-1.5">Insert Gemini TTS Audio Tag</div>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="insertTag('[excited]')" class="px-2 py-1 rounded border border-[var(--border)] bg-[var(--content)] text-xs font-mono hover:border-[var(--primary)] cursor-pointer">[excited]</button>
+              <button type="button" onclick="insertTag('[whispers]')" class="px-2 py-1 rounded border border-[var(--border)] bg-[var(--content)] text-xs font-mono hover:border-[var(--primary)] cursor-pointer">[whispers]</button>
+              <button type="button" onclick="insertTag('[dramatic pause]')" class="px-2 py-1 rounded border border-[var(--border)] bg-[var(--content)] text-xs font-mono hover:border-[var(--primary)] cursor-pointer">[dramatic pause]</button>
+              <button type="button" onclick="insertTag('[slowly]')" class="px-2 py-1 rounded border border-[var(--border)] bg-[var(--content)] text-xs font-mono hover:border-[var(--primary)] cursor-pointer">[slowly]</button>
+              <button type="button" onclick="insertTag('[laughs]')" class="px-2 py-1 rounded border border-[var(--border)] bg-[var(--content)] text-xs font-mono hover:border-[var(--primary)] cursor-pointer">[laughs]</button>
+              <button type="button" onclick="insertTag('[warm smile]')" class="px-2 py-1 rounded border border-[var(--border)] bg-[var(--content)] text-xs font-mono hover:border-[var(--primary)] cursor-pointer">[warm smile]</button>
+              <button type="button" onclick="insertTag('[news anchor]')" class="px-2 py-1 rounded border border-[var(--border)] bg-[var(--content)] text-xs font-mono hover:border-[var(--primary)] cursor-pointer">[news anchor]</button>
+            </div>
+          </div>
+
+          <div>
+            <label for="voice-script-input" class="block text-xs text-[var(--muted-foreground)] mb-1">Voiceover Script</label>
+            <textarea id="voice-script-input" rows="4" class="w-full rounded-lg border border-[var(--border)] bg-[var(--content)] px-3 py-2 text-xs text-[var(--foreground)] resize-y">[excited] Namaste dosto! Aaj hum dekhne wale hain ki Gemini 4 aur Gemini Omni Flash kaise ek single script se cinematic 4K video bana sakte hain. [dramatic pause] Chaliye shuru karte hain!</textarea>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <label class="text-xs text-[var(--muted-foreground)]">Speed: <span id="v-rate-val" class="font-mono text-[var(--foreground)]">1.0x</span>
+              <input id="voice-rate" type="range" min="0.7" max="1.5" step="0.05" value="1.0" oninput="document.getElementById('v-rate-val').textContent=this.value+'x'" class="w-full mt-1" />
+            </label>
+            <label class="text-xs text-[var(--muted-foreground)]">Pitch: <span id="v-pitch-val" class="font-mono text-[var(--foreground)]">1.0</span>
+              <input id="voice-pitch" type="range" min="0.7" max="1.3" step="0.05" value="1.0" oninput="document.getElementById('v-pitch-val').textContent=this.value" class="w-full mt-1" />
+            </label>
+          </div>
+
+          <!-- Waveform Canvas -->
+          <div class="rounded-lg border border-[var(--border)] bg-[var(--content)] p-2">
+            <canvas id="wave-canvas" width="600" height="72" class="w-full h-[72px] block"></canvas>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="speakVoiceStudio()" class="px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 cursor-pointer">Preview Voiceover</button>
+            <button type="button" onclick="stopSpeech()" class="px-3.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--content)] text-xs font-medium cursor-pointer">Stop</button>
+            <button type="button" onclick="applyVoiceToScene()" class="px-3.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--content)] text-xs font-medium cursor-pointer">Send to Active Scene</button>
+          </div>
+          <audio id="tts-audio-el" class="hidden w-full" controls></audio>
+        </div>
+
+        <!-- Live Voice, Translate & Transcribe Tools -->
+        <div class="lg:col-span-5 space-y-4 min-w-0">
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+            <h3 class="text-sm font-semibold">Live Speech-to-Captions (<span class="font-mono">gemini-transcribe-live-1</span>)</h3>
+            <p class="text-xs text-[var(--muted-foreground)]">Mic se bolkar real-time captions generate karein aur directly SRT subtitle download karein ya scene mein add karein.</p>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" id="btn-mic" onclick="toggleMicDictation()" class="px-3.5 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold cursor-pointer">Start Mic Capture</button>
+              <button type="button" onclick="sendTranscriptToNewScene()" class="px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--content)] text-xs font-medium cursor-pointer">+ Add as Scene</button>
+            </div>
+            <textarea id="transcribe-out" rows="3" placeholder="Live transcript appears here..." class="w-full rounded-lg border border-[var(--border)] bg-[var(--content)] px-3 py-2 text-xs text-[var(--foreground)]"></textarea>
+          </div>
+
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2.5">
+            <h3 class="text-sm font-semibold">Active Voice &amp; Live Models</h3>
+            <div class="space-y-2 text-xs">
+              <div class="p-2.5 rounded-lg bg-[var(--content)] border border-[var(--border)] flex justify-between gap-2">
+                <div><div class="font-semibold">Gemini Live 1</div><div class="text-[var(--muted-foreground)]">WebRTC/WS · 70+ langs · 2,000+ voices</div></div>
+                <span class="font-mono text-[var(--link)] shrink-0">gemini-live-1</span>
+              </div>
+              <div class="p-2.5 rounded-lg bg-[var(--content)] border border-[var(--border)] flex justify-between gap-2">
+                <div><div class="font-semibold">Gemini Live Duplex 1</div><div class="text-[var(--muted-foreground)]">Full-duplex barge-in + 1 FPS vision</div></div>
+                <span class="font-mono text-[var(--link)] shrink-0">gemini-live-duplex-1</span>
+              </div>
+              <div class="p-2.5 rounded-lg bg-[var(--content)] border border-[var(--border)] flex justify-between gap-2">
+                <div><div class="font-semibold">Gemini 4 Live Translate</div><div class="text-[var(--muted-foreground)]">Real-time speech translation &lt;2s</div></div>
+                <span class="font-mono text-[var(--link)] shrink-0">gemini-4-live-translate</span>
+              </div>
+              <div class="p-2.5 rounded-lg bg-[var(--content)] border border-[var(--border)] flex justify-between gap-2">
+                <div><div class="font-semibold">Gemini Transcribe 1</div><div class="text-[var(--muted-foreground)]">8h audio · word timestamps · 8 speakers</div></div>
+                <span class="font-mono text-[var(--link)] shrink-0">gemini-transcribe-1</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: ALL GEMINI MODELS HUB ==================== -->
+    <section id="tab-models" class="hidden panel-anim space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-semibold tracking-tight">All Gemini Models Hub (Dec 2026)</h2>
+            <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Har active Gemini 4, Gemini 3.x, Gemini 2.5, Omni Video, Genie, Nano Banana, Lyria, TTS, Live aur Transcribe model ek jagah.</p>
+          </div>
+          <input id="model-search" type="search" oninput="renderModelsHub()" placeholder="Search model or ID..." class="w-full sm:w-56 rounded-lg border border-[var(--border)] bg-[var(--content)] px-3 py-1.5 text-xs text-[var(--foreground)] placeholder-[var(--placeholder)]" />
+        </div>
+
+        <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1" id="model-filter-chips">
+          <button type="button" data-cat="all" class="mcat-chip chip-active whitespace-nowrap px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--content)] text-xs font-medium cursor-pointer">All</button>
+          <button type="button" data-cat="reasoning" class="mcat-chip whitespace-nowrap px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--content)] text-xs font-medium cursor-pointer">Gemini 4 / 3 / 2.5</button>
+          <button type="button" data-cat="video" class="mcat-chip whitespace-nowrap px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--content)] text-xs font-medium cursor-pointer">Video &amp; World</button>
+          <button type="button" data-cat="image" class="mcat-chip whitespace-nowrap px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--content)] text-xs font-medium cursor-pointer">Image (Nano Banana)</button>
+          <button type="button" data-cat="tts" class="mcat-chip whitespace-nowrap px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--content)] text-xs font-medium cursor-pointer">Voice TTS</button>
+          <button type="button" data-cat="live" class="mcat-chip whitespace-nowrap px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--content)] text-xs font-medium cursor-pointer">Live Audio</button>
+          <button type="button" data-cat="transcribe" class="mcat-chip whitespace-nowrap px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--content)] text-xs font-medium cursor-pointer">Transcribe</button>
+          <button type="button" data-cat="music" class="mcat-chip whitespace-nowrap px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--content)] text-xs font-medium cursor-pointer">Music (Lyria)</button>
+          <button type="button" data-cat="agent" class="mcat-chip whitespace-nowrap px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--content)] text-xs font-medium cursor-pointer">Agents &amp; Tools</button>
+        </div>
+
+        <div id="models-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-1"></div>
+      </div>
+
+      <!-- Deprecation / Migration Reference -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2">
+        <h3 class="text-sm font-semibold">Latest Migration Notes (2026)</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xs">
+          <div class="p-2.5 rounded-lg border border-[var(--border)] bg-[var(--content)]"><div class="text-[var(--muted-foreground)] font-mono">veo-3.1-*-preview / omni-1.1</div><div class="mt-0.5 font-medium">→ gemini-omni-1.2-flash</div></div>
+          <div class="p-2.5 rounded-lg border border-[var(--border)] bg-[var(--content)]"><div class="text-[var(--muted-foreground)] font-mono">gemini-4-argon</div><div class="mt-0.5 font-medium">→ gemini-4-carbon</div></div>
+          <div class="p-2.5 rounded-lg border border-[var(--border)] bg-[var(--content)]"><div class="text-[var(--muted-foreground)] font-mono">gemini-2.5-flash</div><div class="mt-0.5 font-medium">→ gemini-3.5-flash-lite</div></div>
+          <div class="p-2.5 rounded-lg border border-[var(--border)] bg-[var(--content)]"><div class="text-[var(--muted-foreground)] font-mono">2.5-*-tts / 3.1-flash-tts</div><div class="mt-0.5 font-medium">→ gemini-3.8-flash-tts</div></div>
+          <div class="p-2.5 rounded-lg border border-[var(--border)] bg-[var(--content)]"><div class="text-[var(--muted-foreground)] font-mono">imagen-4.0-generate</div><div class="mt-0.5 font-medium">→ gemini-nano-banana-3</div></div>
+          <div class="p-2.5 rounded-lg border border-[var(--border)] bg-[var(--content)]"><div class="text-[var(--muted-foreground)] font-mono">lyria-realtime-exp</div><div class="mt-0.5 font-medium">→ lyria-4 (v1beta)</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: EXPORT & SDK CODE ==================== -->
+    <section id="tab-export" class="hidden panel-anim space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+        <!-- Export Controls -->
+        <div class="lg:col-span-5 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3.5 min-w-0">
+          <h2 class="text-base font-semibold tracking-tight">Export Video &amp; Assets</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Apni rendered video seedha browser se download karein — real Canvas recording + animated captions + transitions.</p>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="p-3 rounded-lg bg-[var(--content)] border border-[var(--border)]">
+              <div class="text-xs text-[var(--muted-foreground)]">Aspect Ratio</div>
+              <div class="text-sm font-semibold mt-0.5" id="exp-ratio">9:16</div>
+            </div>
+            <div class="p-3 rounded-lg bg-[var(--content)] border border-[var(--border)]">
+              <div class="text-xs text-[var(--muted-foreground)]">Total Duration</div>
+              <div class="text-sm font-semibold mt-0.5 font-mono" id="exp-dur">25.0s</div>
+            </div>
+          </div>
+
+          <button type="button" id="btn-export-webm" onclick="exportWebMVideo()" class="w-full py-2.5 px-4 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-semibold hover:opacity-90 cursor-pointer">Render &amp; Download .WebM Video</button>
+          <div id="export-progress-wrap" class="hidden space-y-1.5">
+            <div class="flex justify-between text-xs"><span id="export-status-text">Rendering frames...</span><span id="export-pct" class="font-mono">0%</span></div>
+            <div class="w-full h-2 rounded-full bg-[var(--content)] overflow-hidden border border-[var(--border)]">
+              <div id="export-bar" class="h-full bg-[var(--primary)] transition-all" style="width:0%"></div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button type="button" onclick="downloadSRT()" class="py-2 px-3 rounded-lg border border-[var(--border)] bg-[var(--content)] text-xs font-medium hover:border-[var(--primary)] cursor-pointer">Download .SRT</button>
+            <button type="button" onclick="downloadVTT()" class="py-2 px-3 rounded-lg border border-[var(--border)] bg-[var(--content)] text-xs font-medium hover:border-[var(--primary)] cursor-pointer">Download .VTT</button>
+            <button type="button" onclick="downloadJSON()" class="py-2 px-3 rounded-lg border border-[var(--border)] bg-[var(--content)] text-xs font-medium hover:border-[var(--primary)] cursor-pointer">Export Project JSON</button>
+            <label class="py-2 px-3 rounded-lg border border-[var(--border)] bg-[var(--content)] text-xs font-medium text-center hover:border-[var(--primary)] cursor-pointer">
+              Import JSON
+              <input type="file" accept="application/json" class="hidden" onchange="importJSON(event)" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Ready-to-Run Official Gemini SDK Code -->
+        <div class="lg:col-span-7 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3 min-w-0">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-semibold">Live Pipeline SDK Code</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">Auto-synced with your selected Gemini models &amp; script</p>
+            </div>
+            <div class="flex gap-1">
+              <button type="button" data-sdk="py" onclick="setSdkLang('py')" class="sdk-chip chip-active px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--content)] text-xs cursor-pointer">Python</button>
+              <button type="button" data-sdk="js" onclick="setSdkLang('js')" class="sdk-chip px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--content)] text-xs cursor-pointer">Node JS</button>
+              <button type="button" data-sdk="curl" onclick="setSdkLang('curl')" class="sdk-chip px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--content)] text-xs cursor-pointer">cURL</button>
+              <button type="button" onclick="copySdkCode()" class="px-2.5 py-1 rounded bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium cursor-pointer">Copy</button>
+            </div>
+          </div>
+          <pre class="rounded-lg border border-[var(--border)] bg-[var(--content)] p-3 overflow-x-auto whitespace-pre-wrap break-words"><code id="sdk-code"></code></pre>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Mobile Bottom Navigation Bar -->
+  <nav class="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-[var(--card)] border-t border-[var(--border)] safe-bottom" aria-label="Mobile Navigation">
+    <div class="grid grid-cols-5 h-14">
+      <button type="button" data-tab="create" aria-selected="true" class="mobile-tab flex flex-col items-center justify-center gap-0.5 text-xs text-[var(--muted-foreground)] cursor-pointer">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l2.4 7.2H22l-6 4.4 2.3 7.2L12 16.4 5.7 20.8 8 13.6 2 9.2h7.6z"></path></svg>
+        <span>Create</span>
+      </button>
+      <button type="button" data-tab="editor" aria-selected="false" class="mobile-tab flex flex-col items-center justify-center gap-0.5 text-xs text-[var(--muted-foreground)] cursor-pointer">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="9" y1="3" x2="9" y2="21"></line></svg>
+        <span>Editor</span>
+      </button>
+      <button type="button" data-tab="voice" aria-selected="false" class="mobile-tab flex flex-col items-center justify-center gap-0.5 text-xs text-[var(--muted-foreground)] cursor-pointer">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line></svg>
+        <span>Voice</span>
+      </button>
+      <button type="button" data-tab="models" aria-selected="false" class="mobile-tab flex flex-col items-center justify-center gap-0.5 text-xs text-[var(--muted-foreground)] cursor-pointer">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+        <span>Models</span>
+      </button>
+      <button type="button" data-tab="export" aria-selected="false" class="mobile-tab flex flex-col items-center justify-center gap-0.5 text-xs text-[var(--muted-foreground)] cursor-pointer">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+        <span>Export</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Settings Modal -->
+  <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onclick="if(event.target===this) closeSettings()">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl w-full max-w-md p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-semibold">Gemini API Settings</h2>
+        <button type="button" onclick="closeSettings()" class="text-sm text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">✕</button>
+      </div>
+      <p class="text-xs text-[var(--muted-foreground)]">Optional: Connect your own Google AI Studio Gemini API key to generate live scripts, TTS voiceovers, and conversational edits via the Gemini Interactions API. Key is stored only in this browser.</p>
+      <div>
+        <label for="api-key-input" class="block text-xs font-medium mb-1">Gemini API Key</label>
+        <input id="api-key-input" type="password" placeholder="AIza..." class="w-full rounded-lg border border-[var(--border)] bg-[var(--content)] px-3 py-2 text-xs text-[var(--foreground)]" />
+      </div>
+      <div class="text-xs text-[var(--muted-foreground)] rounded-lg border border-[var(--border)] bg-[var(--content)] p-2.5">
+        Without an API key, CineGemini runs in <strong>Instant Preview Mode</strong> with built-in AI storyboard synthesis, real-time Canvas video playback, Web Speech voiceover, synthesized background audio, and downloadable WebM video export.
+      </div>
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="clearApiKey()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs cursor-pointer">Clear</button>
+        <button type="button" onclick="saveApiKey()" class="px-4 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold cursor-pointer">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-[var(--foreground)] text-[var(--background)] text-xs font-medium shadow-lg toast-enter"></div>
+
+  <script>
+    // ==================== COMPLETE DEC 2026 GEMINI MODEL CATALOG ====================
+    const MODELS = [
+      // Reasoning / Multimodal Brain (Gemini 4, 3.x, 2.5)
+      { id: 'gemini-4-carbon', name: 'Gemini Carbon', cat: 'reasoning', badge: 'Latest', ctx: '1M', desc: 'Strongest frontier reasoning, agentic editing & deep script architecture.' },
+      { id: 'gemini-4-neon', name: 'Gemini Neon', cat: 'reasoning', badge: 'Latest', ctx: '1M', desc: 'Frontier intelligence with fast end-to-end multimodal execution.' },
+      { id: 'gemini-helium', name: 'Gemini Helium', cat: 'reasoning', badge: 'Default', ctx: '1M', desc: 'Best-in-class speed & intelligence for scripts, scenes & tool calls.' },
+      { id: 'gemini-4-hydrogen', name: 'Gemini Hydrogen', cat: 'reasoning', badge: 'New', ctx: '1M', desc: 'Fast multimodal model tuned for video understanding & analysis.' },
+      { id: 'gemini-3.8-flash', name: 'Gemini 3.8 Flash', cat: 'reasoning', badge: 'Stable', ctx: '1M', desc: 'Previous-gen workhorse for autonomous workflows & editing plans.' },
+      { id: 'gemini-3.6-flash', name: 'Gemini 3.6 Flash', cat: 'reasoning', badge: 'Stable', ctx: '1M', desc: 'Balanced speed and multimodal accuracy across daily tasks.' },
+      { id: 'gemini-3.5-flash-lite', name: 'Gemini 3.5 Flash-Lite', cat: 'reasoning', badge: 'Fastest', ctx: '1M', desc: 'Lowest-cost high-throughput model for rapid scene routing.' },
+      { id: 'gemini-3.1-flash-lite', name: 'Gemini 3.1 Flash-Lite', cat: 'reasoning', badge: 'Stable', ctx: '1M', desc: 'Cost-efficient multimodal generation & summarization.' },
+      { id: 'gemini-3.1-pro-preview', name: 'Gemini 3.1 Pro', cat: 'reasoning', badge: 'Preview', ctx: '1M', desc: 'Thinking-enabled 3.1 flagship preview model.' },
+      { id: 'gemini-3-flash-preview', name: 'Gemini 3 Flash', cat: 'reasoning', badge: 'Preview', ctx: '1M', desc: 'Low-latency Gemini 3 preview model.' },
+      { id: 'gemini-2.5-flash-lite', name: 'Gemini 2.5 Flash-Lite', cat: 'reasoning', badge: 'Legacy', ctx: '1M', desc: 'Budget-friendly 2.5 model for legacy pipelines.' },
+
+      // Video Generation & Interactive World
+      { id: 'gemini-omni-1.2-flash', name: 'Gemini Omni Flash', cat: 'video', badge: 'Latest', ctx: '3–15s', desc: 'Fast 4K clip generation, conversational editing, keyframes & native audio.' },
+      { id: 'genie-4', name: 'Genie 4', cat: 'video', badge: 'New', ctx: '24 fps', desc: 'Real-time steerable 16:9 interactive worlds with 48 kHz stereo audio.' },
+      { id: 'veo-3.1-enterprise', name: 'Veo 3.1 (Enterprise GA)', cat: 'video', badge: 'GA', ctx: '8s 4K', desc: 'Cinematic 8s 720p/1080p/4K via Gemini Enterprise Agent Platform.' },
+
+      // Image & Keyframe Studio (Nano Banana)
+      { id: 'gemini-nano-banana-3', name: 'Nano Banana 3', cat: 'image', badge: 'Latest', ctx: '8K', desc: 'Conversational image editing, native alpha, layer decomposition & segmentation.' },
+      { id: 'gemini-nano-banana-2.1', name: 'Nano Banana 2.1', cat: 'image', badge: 'Stable', ctx: '4K', desc: 'Improved visual quality, typography & multi-turn character consistency.' },
+      { id: 'gemini-3.1-flash-image', name: 'Nano Banana 2', cat: 'image', badge: 'Stable', ctx: '4K', desc: 'Production-scale fast visual creation.' },
+      { id: 'gemini-3.1-flash-lite-image', name: 'Nano Banana 2 Lite', cat: 'image', badge: 'Fastest', ctx: '2K', desc: 'Ultra-low latency image generation at scale.' },
+      { id: 'gemini-3-pro-image', name: 'Nano Banana Pro', cat: 'image', badge: 'Studio', ctx: '4K', desc: 'Reasoning-backed design engine for complex layouts & sharp text.' },
+      { id: 'gemini-2.5-flash-image', name: 'Nano Banana', cat: 'image', badge: 'Legacy', ctx: '2K', desc: 'Original fast native image creation workflow.' },
+
+      // Voice & Studio Text-to-Speech
+      { id: 'gemini-3.8-flash-tts', name: 'Gemini 3.8 Flash TTS', cat: 'tts', badge: 'Latest', ctx: '130 langs', desc: 'Flagship expressive voice acting, audio tags, Voice design & replication.' },
+      { id: 'gemini-3.8-flash-lite-tts', name: 'Gemini 3.8 Flash-Lite TTS', cat: 'tts', badge: 'New', ctx: '101 langs', desc: 'Fast cost-efficient TTS for real-time narration cascades.' },
+      { id: 'gemini-3.1-flash-tts-preview', name: 'Gemini 3.1 Flash TTS', cat: 'tts', badge: 'Preview', ctx: '90+ langs', desc: 'Controllable preview TTS with inline audio tags.' },
+      { id: 'gemini-2.5-pro-preview-tts', name: 'Gemini 2.5 Pro TTS', cat: 'tts', badge: 'Legacy', ctx: 'Podcasts', desc: 'High-fidelity synthesis for audiobooks & structured narration.' },
+      { id: 'gemini-2.5-flash-preview-tts', name: 'Gemini 2.5 Flash TTS', cat: 'tts', badge: 'Legacy', ctx: 'Fast', desc: 'Low-latency controllable 2.5 text-to-speech.' },
+
+      // Real-Time Live Voice & Translation
+      { id: 'gemini-live-1', name: 'Gemini Live 1', cat: 'live', badge: 'Latest', ctx: '128K', desc: 'Real-time audio/video agent, WebRTC/WS, 70+ langs & 2,000+ voices.' },
+      { id: 'gemini-live-duplex-1', name: 'Gemini Live Duplex 1', cat: 'live', badge: 'Beta', ctx: '1 FPS', desc: 'Full-duplex peer with overlapping speech, backchannels & barge-in.' },
+      { id: 'gemini-4-live', name: 'Gemini 4 Live', cat: 'live', badge: 'New', ctx: 'WS', desc: 'Unified real-time multimodal audio with Proactive Video.' },
+      { id: 'gemini-4-live-translate', name: 'Gemini 4 Live Translate', cat: 'live', badge: 'New', ctx: '70+ langs', desc: 'Sub-2s speech-to-speech translation with voice replication.' },
+      { id: 'gemini-3.8-live', name: 'Gemini 3.8 Live', cat: 'live', badge: 'Stable', ctx: 'WS', desc: 'Previous-gen low-latency voice agent endpoint.' },
+      { id: 'gemini-3.8-live-extended-thinking', name: 'Gemini 3.8 Live Thinking', cat: 'live', badge: 'Stable', ctx: 'WS', desc: 'Voice interactions with background reasoning.' },
+      { id: 'gemini-3.5-live-translate-preview', name: 'Gemini 3.5 Live Translate', cat: 'live', badge: 'Preview', ctx: 'WS', desc: 'Previous-gen speech translation preview.' },
+      { id: 'gemini-3.1-flash-live-preview', name: 'Gemini 3.1 Flash Live', cat: 'live', badge: 'Preview', ctx: 'WS', desc: 'Legacy audio-to-audio preview model.' },
+      { id: 'gemini-2.5-flash-native-audio-preview-12-2025', name: 'Gemini 2.5 Flash Live', cat: 'live', badge: 'Legacy', ctx: 'WS', desc: 'Legacy native audio preview (sunset Mar 2027).' },
+
+      // Speech-to-Text / Auto-Captions
+      { id: 'gemini-transcribe-1', name: 'Gemini Transcribe 1', cat: 'transcribe', badge: 'Latest', ctx: '8h / 93L', desc: 'Word-level timestamps, 8-speaker diarization & 1K custom vocab.' },
+      { id: 'gemini-transcribe-live-1', name: 'Gemini Transcribe Live 1', cat: 'transcribe', badge: 'New', ctx: '88 langs', desc: 'Low-latency streaming STT for live captions & subtitles.' },
+      { id: 'gemini-3.5-transcribe', name: 'Gemini 3.5 Transcribe', cat: 'transcribe', badge: 'Stable', ctx: 'Audio', desc: 'Previous-gen pre-recorded transcription model.' },
+
+      // Music & Audio Scoring (Lyria)
+      { id: 'lyria-4', name: 'Lyria 4', cat: 'music', badge: 'Latest', ctx: '48 kHz', desc: 'Stereo tracks up to 5 min with iterative stem editing.' },
+      { id: 'lyria-3.5', name: 'Lyria 3.5', cat: 'music', badge: 'Stable', ctx: 'Img2Mus', desc: 'Full-length songs from text or image prompts.' },
+      { id: 'lyria-3-clip-preview', name: 'Lyria 3 Clip', cat: 'music', badge: 'Preview', ctx: '30s', desc: 'Fast loops, intros & reel background beds.' },
+      { id: 'lyria-3-pro-preview', name: 'Lyria 3 Pro', cat: 'music', badge: 'Preview', ctx: 'Full', desc: 'Previous-gen full-length song generation.' },
+
+      // Agents & Specialized
+      { id: 'deep-research-preview-04-2026', name: 'Gemini Deep Research', cat: 'agent', badge: 'Agent', ctx: 'Web', desc: 'Multi-step autonomous research for factual documentary scripts.' },
+      { id: 'antigravity-preview-09-2026', name: 'Antigravity Agent', cat: 'agent', badge: 'Agent', ctx: 'Sandbox', desc: 'Autonomous coding, media pipeline & tool orchestration agent.' },
+      { id: 'gemini-decision-2', name: 'Gemini Decision 2', cat: 'agent', badge: 'New', ctx: '0 out', desc: 'Calibrated yes/no, choice & shot-quality rubric scoring.' },
+      { id: 'gemini-embedding-2', name: 'Gemini Embedding 2', cat: 'agent', badge: 'New', ctx: 'Unified', desc: 'Multimodal text/image/audio/video search & B-roll matching.' },
+    ];
+
+    // ==================== STATE ====================
+    const state = {
+      activeTab: 'create',
+      inputMode: 'topic',
+      projectTitle: 'AI Smartphones 2027 — Future Explained',
+      ratio: '9:16',
+      style: 'cinematic',
+      grade: 'natural',
+      brightness: 100,
+      contrast: 105,
+      saturation: 110,
+      captionStyle: 'wordpop',
+      musicMood: 'cinematic',
+      voiceEnabled: true,
+      musicEnabled: true,
+      sdkLang: 'py',
+      modelFilter: 'all',
+      dualSpeaker: false,
+      apiKey: '',
+      models: {
+        brain: 'gemini-helium',
+        video: 'gemini-omni-1.2-flash',
+        image: 'gemini-nano-banana-3',
+        tts: 'gemini-3.8-flash-tts',
+        music: 'lyria-4'
+      },
+      selectedScene: 0,
+      scenes: [
+        {
+          id: 1, title: 'HOOK: 2027 Ka Smartphone',
+          narration: 'Kya aap soch sakte hain ek aisa phone jo aapki ek line se poori 4K video edit kar de?',
+          visualPrompt: 'Dramatic close-up of a sleek futuristic glass smartphone floating in warm rim lighting, shallow depth of field, cinematic camera push-in',
+          duration: 5.0, camera: 'zoom-in', transition: 'fade', motif: 'orb', hue: 205
+        },
+        {
+          id: 2, title: 'Gemini 4 On-Device Brain',
+          narration: 'Gemini Carbon aur Helium jaise multimodal models ab real-time voice, vision aur editing ko ek saath samajhte hain.',
+          visualPrompt: 'Glowing geometric neural pathways forming clean light waves over dark studio glass, subtle lens flare, sleek motion graphics',
+          duration: 5.5, camera: 'pan-right', transition: 'slide', motif: 'waves', hue: 190
+        },
+        {
+          id: 3, title: 'Script Se Seedha Video',
+          narration: 'Sirf topic ya script type karo — Gemini Omni Flash seconds mein scenes, camera angles aur B-roll taiyar karta hai.',
+          visualPrompt: 'Floating storyboard frames snapping neatly into a glowing timeline rail, dynamic dolly shot, crisp color separation',
+          duration: 5.0, camera: 'zoom-out', transition: 'zoom', motif: 'frames', hue: 32
+        },
+        {
+          id: 4, title: 'Studio Voice & Auto-Music',
+          narration: 'Gemini 3.8 Flash TTS expressive emotions deta hai aur Lyria 4 aapke mood ke hisab se stereo music score karta hai.',
+          visualPrompt: 'Precision audio equalizer bars pulsing gently with warm amber studio reflections, macro cinematic framing',
+          duration: 5.0, camera: 'pan-left', transition: 'fade', motif: 'bars', hue: 162
+        },
+        {
+          id: 5, title: 'Start Creating Today',
+          narration: 'Ab editing hours nahi, minutes ka kaam hai. Follow karo aise hi next-gen AI tools ke liye!',
+          visualPrompt: 'Golden cinema light rays expanding behind clean minimalist typography, triumphant slow zoom out',
+          duration: 4.5, camera: 'zoom-in', transition: 'fade', motif: 'rays', hue: 24
+        }
+      ],
+      playing: false,
+      currentTime: 0,
+      lastFrameTs: 0,
+      lastSpokenIdx: -1,
+      rafId: null,
+      audioCtx: null,
+      musicTimer: null
+    };
+
+    try {
+      const savedKey = localStorage.getItem('cinegemini_api_key');
+      if (savedKey) state.apiKey = savedKey;
+    } catch (_) {}
+
+    const RATIOS = {
+      '9:16': { w: 540, h: 960 },
+      '16:9': { w: 960, h: 540 },
+      '1:1':  { w: 720, h: 720 },
+      '4:5':  { w: 600, h: 750 }
+    };
+
+    // ==================== INITIALIZATION ====================
+    function init() {
+      populateModelSelects();
+      syncModeBadge();
+      applyRatioCanvasSize();
+      renderSceneLists();
+      loadSceneIntoInspector();
+      renderModelsHub();
+      updateSdkCode();
+      updatePreviewMeta();
+      bindStaticControls();
+      renderFrame(0);
+      drawWaveformIdle();
+
+      window.addEventListener('themechange', () => {
+        renderFrame(state.currentTime);
+        drawWaveformIdle();
+      });
+    }
+
+    function bindStaticControls() {
+      document.querySelectorAll('[data-tab]').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+      document.querySelectorAll('.ratio-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.ratio = btn.dataset.ratio;
+          document.querySelectorAll('.ratio-chip').forEach(b => b.classList.toggle('chip-active', b.dataset.ratio === state.ratio));
+          applyRatioCanvasSize();
+          updatePreviewMeta();
+          renderFrame(state.currentTime);
+        });
+      });
+      document.querySelectorAll('.style-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.style = btn.dataset.style;
+          document.querySelectorAll('.style-chip').forEach(b => b.classList.toggle('chip-active', b.dataset.style === state.style));
+          applyStyleHuePreset(state.style);
+          renderFrame(state.currentTime);
+        });
+      });
+      document.querySelectorAll('.grade-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.grade = btn.dataset.grade;
+          document.querySelectorAll('.grade-chip').forEach(b => b.classList.toggle('chip-active', b.dataset.grade === state.grade));
+          renderFrame(state.currentTime);
+        });
+      });
+      document.querySelectorAll('.cap-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.captionStyle = btn.dataset.cap;
+          document.querySelectorAll('.cap-chip').forEach(b => b.classList.toggle('chip-active', b.dataset.cap === state.captionStyle));
+          renderFrame(state.currentTime);
+        });
+      });
+      document.querySelectorAll('.mcat-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.modelFilter = btn.dataset.cat;
+          document.querySelectorAll('.mcat-chip').forEach(b => b.classList.toggle('chip-active', b.dataset.cat === state.modelFilter));
+          renderModelsHub();
+        });
+      });
+      ['sel-brain','sel-video','sel-image','sel-tts','sel-music'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('change', () => {
+          const map = { 'sel-brain':'brain','sel-video':'video','sel-image':'image','sel-tts':'tts','sel-music':'music' };
+          state.models[map[id]] = el.value;
+          syncModelSelects();
+          updateSdkCode();
+        });
+      });
+    }
+
+    function populateModelSelects() {
+      const fill = (elId, cats, activeId) => {
+        const el = document.getElementById(elId);
+        if (!el) return;
+        const list = MODELS.filter(m => cats.includes(m.cat));
+        el.innerHTML = list.map(m => `<option value="${m.id}" ${m.id===activeId?'selected':''}>${m.name} (${m.id})</option>`).join('');
+      };
+      fill('sel-brain', ['reasoning'], state.models.brain);
+      fill('sel-video', ['video'], state.models.video);
+      fill('sel-image', ['image'], state.models.image);
+      fill('sel-tts', ['tts', 'live'], state.models.tts);
+      fill('voice-model-select', ['tts', 'live', 'transcribe'], state.models.tts);
+      fill('sel-music', ['music'], state.models.music);
+      document.getElementById('header-active-model').textContent = `${state.models.brain} · ${state.models.video}`;
+    }
+
+    function syncModelSelects() {
+      const sets = [
+        ['sel-brain', state.models.brain],
+        ['sel-video', state.models.video],
+        ['sel-image', state.models.image],
+        ['sel-tts', state.models.tts],
+        ['voice-model-select', state.models.tts],
+        ['sel-music', state.models.music]
+      ];
+      sets.forEach(([id, val]) => {
+        const el = document.getElementById(id);
+        if (el && Array.from(el.options).some(o => o.value === val)) el.value = val;
+      });
+      document.getElementById('header-active-model').textContent = `${state.models.brain} · ${state.models.video}`;
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      ['create','editor','voice','models','export'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+      });
+      document.querySelectorAll('[data-tab]').forEach(btn => {
+        btn.setAttribute('aria-selected', btn.dataset.tab === tab ? 'true' : 'false');
+      });
+
+      // Move shared live player widget smoothly between Create & Editor tabs
+      const widget = document.getElementById('player-widget');
+      if (tab === 'create') document.getElementById('player-mount-create').appendChild(widget);
+      if (tab === 'editor') {
+        document.getElementById('player-mount-editor').appendChild(widget);
+        loadSceneIntoInspector();
+      }
+      if (tab === 'export') {
+        updatePreviewMeta();
+        updateSdkCode();
+      }
+      renderFrame(state.currentTime);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ==================== TOAST & SETTINGS ====================
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function openSettings() {
+      document.getElementById('api-key-input').value = state.apiKey;
+      document.getElementById('settings-modal').classList.remove('hidden');
+    }
+    function closeSettings() {
+      document.getElementById('settings-modal').classList.add('hidden');
+    }
+    function saveApiKey() {
+      state.apiKey = document.getElementById('api-key-input').value.trim();
+      try { localStorage.setItem('cinegemini_api_key', state.apiKey); } catch (_) {}
+      syncModeBadge();
+      closeSettings();
+      showToast(state.apiKey ? 'Live Gemini API enabled' : 'Preview Mode active');
+    }
+    function clearApiKey() {
+      state.apiKey = '';
+      document.getElementById('api-key-input').value = '';
+      try { localStorage.removeItem('cinegemini_api_key'); } catch (_) {}
+      syncModeBadge();
+      closeSettings();
+      showToast('API key cleared — Preview Mode');
+    }
+    function syncModeBadge() {
+      const lbl = document.getElementById('mode-label');
+      if (lbl) lbl.textContent = state.apiKey ? 'Live Gemini API' : 'Preview Mode';
+    }
+
+    // ==================== INPUT MODES & TEMPLATES ====================
+    function setInputMode(m) {
+      state.inputMode = m;
+      document.getElementById('mode-topic-btn').classList.toggle('chip-active', m === 'topic');
+      document.getElementById('mode-script-btn').classList.toggle('chip-active', m === 'script');
+      document.getElementById('mode-topic-btn').classList.toggle('text-[var(--muted-foreground)]', m !== 'topic');
+      document.getElementById('mode-script-btn').classList.toggle('text-[var(--muted-foreground)]', m !== 'script');
+      document.getElementById('script-input').placeholder = m === 'topic'
+        ? 'Example: 2027 mein AI Smartphones kaise badal denge hamari life — fast energetic reel script in Hinglish...'
+        : 'Paste your full script lines separated by sentences or blank lines. Each part becomes a cinematic scene...';
+    }
+
+    function loadSamplePrompt() {
+      setInputMode('topic');
+      document.getElementById('script-input').value = 'Top 5 futuristic AI gadgets in 2027 jo creators ki life aasaan bana denge — Hinglish energetic YouTube Shorts style';
+      showToast('Sample topic loaded');
+    }
+
+    function useTemplate(key) {
+      const t = {
+        tech: { ratio:'9:16', style:'tech', prompt:'Gemini 4 AI smartphones and smart glasses transforming video editing in 2027, fast energetic Hinglish reel' },
+        history: { ratio:'16:9', style:'documentary', prompt:'ISRO aur India ka agla space mission — cinematic documentary script with dramatic pacing' },
+        promo: { ratio:'1:1', style:'minimal', prompt:'Launch ad for a sleek AI Creator Studio mobile app that turns any script into 4K video in 30 seconds' },
+        story: { ratio:'9:16', style:'cinematic', prompt:'Subah ki 3 simple habits jo aapki productivity aur focus 10x kar de — warm Hinglish short' }
+      }[key];
+      if (!t) return;
+      state.ratio = t.ratio;
+      state.style = t.style;
+      document.querySelectorAll('.ratio-chip').forEach(b => b.classList.toggle('chip-active', b.dataset.ratio === t.ratio));
+      document.querySelectorAll('.style-chip').forEach(b => b.classList.toggle('chip-active', b.dataset.style === t.style));
+      document.getElementById('script-input').value = t.prompt;
+      applyRatioCanvasSize();
+      generateVideo();
+    }
+
+    function applyStyleHuePreset(style) {
+      const sets = {
+        cinematic: [205, 30, 195, 22, 165],
+        tech: [195, 178, 210, 160, 200],
+        documentary: [34, 200, 26, 185, 40],
+        viral: [14, 186, 38, 152, 208],
+        minimal: [215, 210, 35, 195, 220],
+        anime: [192, 345, 36, 168, 212]
+      }[style] || [205, 30, 195, 22, 165];
+      state.scenes.forEach((s, i) => s.hue = sets[i % sets.length]);
+    }
+
+    // ==================== STORYBOARD GENERATION (LIVE API OR SMART SYNTHESIS) ====================
+    async function generateVideo() {
+      const raw = document.getElementById('script-input').value.trim();
+      if (!raw) {
+        showToast('Pehle topic ya script enter karein');
+        document.getElementById('script-input').focus();
+        return;
+      }
+      const btn = document.getElementById('btn-generate');
+      const status = document.getElementById('gen-status');
+      const count = parseInt(document.getElementById('opt-duration').value, 10) || 5;
+      const lang = document.getElementById('opt-lang').value;
+      const thinking = document.getElementById('opt-thinking').value;
+
+      btn.disabled = true;
+      btn.style.opacity = '0.7';
+      status.classList.remove('hidden');
+      status.textContent = state.apiKey
+        ? `Calling ${state.models.brain} (${thinking} thinking) via Gemini API...`
+        : `Building ${count}-scene storyboard with ${state.models.brain} pipeline (Preview Mode)...`;
+
+      let newScenes = null;
+      if (state.apiKey) {
+        try {
+          newScenes = await callGeminiForStoryboard(raw, count, lang, thinking);
+          status.textContent = `Live storyboard generated by ${state.models.brain}. Press Play!`;
+        } catch (err) {
+          status.textContent = `API fallback (${err.message}). Built local smart storyboard instead.`;
+        }
+      }
+
+      if (!newScenes || !newScenes.length) {
+        await new Promise(r => setTimeout(r, 420));
+        newScenes = synthesizeSmartStoryboard(raw, count, lang);
+        if (!state.apiKey) {
+          status.textContent = `Storyboard ready (${newScenes.length} scenes · ${state.ratio}). Press Play or open Editor!`;
+        }
+      }
+
+      state.projectTitle = raw.slice(0, 48).trim() + (raw.length > 48 ? '…' : '');
+      state.scenes = newScenes;
+      state.selectedScene = 0;
+      state.currentTime = 0;
+      state.lastSpokenIdx = -1;
+      applyStyleHuePreset(state.style);
+      renderSceneLists();
+      loadSceneIntoInspector();
+      updatePreviewMeta();
+      updateSdkCode();
+      renderFrame(0);
+
+      btn.disabled = false;
+      btn.style.opacity = '1';
+      showToast('Video storyboard ready!');
+    }
+
+    async function callGeminiForStoryboard(text, count, lang, thinking) {
+      const sysPrompt = `Return ONLY valid JSON array of ${count} video scenes for this ${state.inputMode} in ${lang} (${state.style} style, ${state.ratio}). Each object must have: {"title":"short headline 2-5 words","narration":"natural spoken line 10-20 words","visualPrompt":"cinematic camera prompt","duration":5,"camera":"zoom-in|zoom-out|pan-right|pan-left|static","transition":"fade|zoom|slide|cut","motif":"orb|waves|bars|rays|stars|frames"}. Input: ${text}`;
+      const body = {
+        model: state.models.brain,
+        input: sysPrompt
+      };
+      // Try Interactions API first, then fallback to generateContent
+      let outText = '';
+      try {
+        const res = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': state.apiKey },
+          body: JSON.stringify(body)
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        outText = data.output_text || data.outputs?.[0]?.text || '';
+      } catch (_) {
+        const fallbackModel = 'gemini-3.5-flash-lite';
+        const res2 = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${state.models.brain}:generateContent?key=${encodeURIComponent(state.apiKey)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contents: [{ parts: [{ text: sysPrompt }] }] })
+        });
+        if (!res2.ok) {
+          const res3 = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${fallbackModel}:generateContent?key=${encodeURIComponent(state.apiKey)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ contents: [{ parts: [{ text: sysPrompt }] }] })
+          });
+          if (!res3.ok) throw new Error(`HTTP ${res3.status}`);
+          const d3 = await res3.json();
+          outText = d3.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        } else {
+          const d2 = await res2.json();
+          outText = d2.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        }
+      }
+      const match = outText.match(/\[[\s\S]*\]/);
+      if (!match) throw new Error('JSON parse failed');
+      const parsed = JSON.parse(match[0]);
+      return parsed.map((s, i) => ({
+        id: Date.now() + i,
+        title: String(s.title || `Scene ${i + 1}`),
+        narration: String(s.narration || ''),
+        visualPrompt: String(s.visualPrompt || ''),
+        duration: Math.max(2, Math.min(15, Number(s.duration) || 5)),
+        camera: ['zoom-in','zoom-out','pan-right','pan-left','static'].includes(s.camera) ? s.camera : 'zoom-in',
+        transition: ['fade','zoom','slide','cut'].includes(s.transition) ? s.transition : 'fade',
+        motif: ['orb','waves','bars','rays','stars','frames'].includes(s.motif) ? s.motif : 'waves',
+        hue: (i * 55 + 195) % 360
+      }));
+    }
+
+    function synthesizeSmartStoryboard(text, count, lang) {
+      const motifs = ['orb','waves','frames','bars','rays','stars'];
+      const cams = ['zoom-in','pan-right','zoom-out','pan-left','zoom-in'];
+      const trans = ['fade','slide','zoom','fade','fade'];
+
+      // If full script mode, split by sentences / lines directly
+      if (state.inputMode === 'script') {
+        const parts = text.split(/[\n]+|(?<=[.!?।])\s+/).map(s => s.trim()).filter(s => s.length > 3);
+        const usable = parts.length >= 2 ? parts.slice(0, 10) : [text];
+        return usable.map((line, i) => ({
+          id: Date.now() + i,
+          title: i === 0 ? 'OPENING HOOK' : (i === usable.length - 1 ? 'CLOSING CTA' : `SCENE ${i + 1}`),
+          narration: line,
+          visualPrompt: `${state.style} shot illustrating: "${line.slice(0, 90)}", dramatic lighting, crisp depth of field`,
+          duration: Math.max(3.5, Math.min(9, +(line.split(/\s+/).length * 0.42 + 1.8).toFixed(1))),
+          camera: cams[i % cams.length],
+          transition: trans[i % trans.length],
+          motif: motifs[i % motifs.length],
+          hue: (i * 48 + 190) % 360
+        }));
+      }
+
+      // Topic mode: intelligent structured narrative
+      const cleanTopic = text.replace(/\s+/g, ' ').trim(); const shortTopic = cleanTopic.length > 48 ? cleanTopic.slice(0, 48).replace(/\s+\S*$/, '') : cleanTopic;
+      const templates = {
+        hinglish: [
+          { t: 'HOOK', n: `Kya aap jaante hain ${shortTopic} hamari duniya ko kaise badalne wala hai?` },
+          { t: 'THE BIG SHIFT', n: `Nayi AI technology aur Gemini 4 reasoning se ab har mushkil kaam seconds mein hota hai.` },
+          { t: 'KEY BREAKTHROUGH', n: `Smart automation, real-time video editing aur natural voice bilkul studio quality mein.` },
+          { t: 'WHY IT MATTERS', n: `Creators aur businesses jo aaj ise adopt karenge, woh kal sabse aage nikal jayenge.` },
+          { t: 'GAME CHANGER', n: `Ek simple prompt ya script se poori mobile-friendly production ready ho jaati hai.` },
+          { t: 'PRO TIP', n: `Gemini Omni Flash aur 3.8 TTS combine karke apne content ko cinematic touch dijiye.` },
+          { t: 'CALL TO ACTION', n: `Aaj hi try karein aur comment mein apna next topic batayein. Follow for more!` }
+        ],
+        'hi-IN': [
+          { t: 'शुरुआत', n: `क्या आप जानते हैं कि ${shortTopic} आने वाले समय को कैसे बदलने वाला है?` },
+          { t: 'बड़ा बदलाव', n: `नए जेमिनी मॉडल की मदद से अब हर रचनात्मक काम सेकंडों में पूरा होता है।` },
+          { t: 'मुख्य तकनीक', n: `स्मार्ट वीडियो एडिटिंग, असली जैसी आवाज़ और स्वचालित कैप्शन एक साथ।` },
+          { t: 'आपका फ़ायदा', n: `क्रिएटर्स और बिज़नेस के लिए यह समय और खर्च दोनों बचाने का सबसे बड़ा मौका है।` },
+          { t: 'प्रो टिप', n: `सही स्क्रिप्ट और स्टाइल चुनकर आप मोबाइल से भी स्टूडियो वीडियो बना सकते हैं।` },
+          { t: 'भविष्य', n: `आने वाले साल में एआई क्रिएटिविटी की नई परिभाषा लिखने वाला है।` },
+          { t: 'समापन', n: `अभी शुरुआत करें और अपना अगला वीडियो टॉपिक कमेंट में ज़रूर लिखें!` }
+        ],
+        'en-IN': [
+          { t: 'THE HOOK', n: `Here is how ${shortTopic} is completely reshaping what creators build next.` },
+          { t: 'THE SHIFT', n: `With Gemini 4 reasoning and multimodal understanding, complex workflows become instant.` },
+          { t: 'INSIDE THE TECH', n: `Conversational video editing, natural voice acting, and synced stereo sound work together.` },
+          { t: 'REAL IMPACT', n: `From solo creators to full teams, production speed jumps dramatically without losing craft.` },
+          { t: 'NEXT LEVEL', n: `Swap aspect ratios, color grades, and captions in a single tap from desktop or mobile.` },
+          { t: 'PRO MOVE', n: `Combine Gemini Omni Flash with Lyria 4 scoring for cohesive cinema-ready reels.` },
+          { t: 'TAKE ACTION', n: `Try this workflow on your next idea and drop a topic below to build together.` }
+        ],
+        'en-US': [
+          { t: 'THE HOOK', n: `Here is why ${shortTopic} is about to change everything you know.` },
+          { t: 'THE SHIFT', n: `Powered by Gemini 4 multimodal reasoning, ideas turn into finished edits in seconds.` },
+          { t: 'KEY FEATURE', n: `Natural voiceovers, crisp camera moves, and dynamic captions adapt automatically.` },
+          { t: 'REAL IMPACT', n: `What used to take an entire afternoon now flows effortlessly from a single prompt.` },
+          { t: 'WORKFLOW BOOST', n: `Refine any shot conversationally without restarting your timeline.` },
+          { t: 'PRO TIP', n: `Pair Gemini Omni Flash with expressive 3.8 TTS for studio polish anywhere.` },
+          { t: 'OUTRO', n: `Ready to create yours? Save this template and test your next concept right now.` }
+        ]
+      };
+      const bank = templates[lang] || templates.hinglish;
+      const picks = [];
+      for (let i = 0; i < count; i++) {
+        const idx = i === count - 1 ? bank.length - 1 : Math.min(i, bank.length - 2);
+        picks.push(bank[idx]);
+      }
+      return picks.map((p, i) => ({
+        id: Date.now() + i,
+        title: p.t,
+        narration: p.n,
+        visualPrompt: `${state.style} cinematography for "${shortTopic}" — ${p.t.toLowerCase()}, dynamic lighting, crisp composition`,
+        duration: 5.0,
+        camera: cams[i % cams.length],
+        transition: trans[i % trans.length],
+        motif: motifs[i % motifs.length],
+        hue: (i * 52 + 195) % 360
+      }));
+    }
+
+    // ==================== TIMELINE & SCENE INSPECTOR ====================
+    function totalDuration() {
+      return state.scenes.reduce((a, s) => a + s.duration, 0);
+    }
+    function updatePreviewMeta() {
+      const tot = totalDuration();
+      document.getElementById('preview-project-title').textContent = state.projectTitle;
+      document.getElementById('preview-meta').textContent = `${state.ratio} · ${state.scenes.length} scenes · ${fmtTime(state.currentTime)} / ${fmtTime(tot)}`;
+      const tlTot = document.getElementById('timeline-total-label');
+      if (tlTot) tlTot.textContent = `Total: ${tot.toFixed(1)}s`;
+      const expR = document.getElementById('exp-ratio');
+      const expD = document.getElementById('exp-dur');
+      if (expR) expR.textContent = state.ratio;
+      if (expD) expD.textContent = `${tot.toFixed(1)}s`;
+    }
+
+    function renderSceneLists() {
+      // Compact strip under Create player
+      const strip = document.getElementById('create-scene-strip');
+      strip.innerHTML = state.scenes.map((s, i) => `
+        <button type="button" onclick="selectScene(${i})" class="shrink-0 w-32 sm:w-auto text-left p-2 rounded-lg border ${i===state.selectedScene?'scene-active border-[var(--primary)]':'border-[var(--border)]'} bg-[var(--content)] cursor-pointer transition">
+          <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
+            <span class="font-mono">#${i+1}</span>
+            <span class="font-mono">${s.duration.toFixed(1)}s</span>
+          </div>
+          <div class="text-xs font-semibold truncate mt-0.5">${escapeHtml(s.title)}</div>
+        </button>
+      `).join('');
+
+      // Multi-track Timeline in Editor
+      const pxPerSec = 26;
+      const vid = document.getElementById('tl-video');
+      const aud = document.getElementById('tl-audio');
+      const cap = document.getElementById('tl-captions');
+      const mus = document.getElementById('tl-music');
+      if (!vid) return;
+
+      vid.innerHTML = state.scenes.map((s, i) => `
+        <button type="button" onclick="selectScene(${i})" style="width:${Math.max(88, Math.round(s.duration * pxPerSec))}px" class="text-left px-2 py-2 rounded-md border ${i===state.selectedScene?'scene-active border-[var(--primary)]':'border-[var(--border)]'} bg-[var(--content)] text-xs cursor-pointer truncate">
+          <span class="font-semibold">${i+1}. ${escapeHtml(s.title)}</span>
+          <span class="block text-[var(--muted-foreground)] font-mono">${s.duration.toFixed(1)}s · ${s.camera}</span>
+        </button>
+      `).join('');
+
+      aud.innerHTML = state.scenes.map((s, i) => `
+        <div style="width:${Math.max(88, Math.round(s.duration * pxPerSec))}px" class="px-2 py-1.5 rounded-md border border-[var(--border)] bg-[var(--content)] text-xs text-[var(--muted-foreground)] truncate">
+          ${state.models.tts.replace('gemini-','')} · ${s.duration.toFixed(1)}s
+        </div>
+      `).join('');
+
+      cap.innerHTML = state.scenes.map((s) => `
+        <div style="width:${Math.max(88, Math.round(s.duration * pxPerSec))}px" class="px-2 py-1.5 rounded-md border border-[var(--border)] bg-[var(--content)] text-xs text-[var(--muted-foreground)] truncate">
+          “${escapeHtml(s.narration.slice(0, 22))}…”
+        </div>
+      `).join('');
+
+      const totW = state.scenes.reduce((sum, s) => sum + Math.max(88, Math.round(s.duration * pxPerSec)), 0) + (state.scenes.length - 1) * 4;
+      mus.innerHTML = `<div style="width:${totW}px" class="px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--content)] text-xs text-[var(--muted-foreground)] truncate">${state.models.music} — ${state.musicMood} stereo score (${totalDuration().toFixed(1)}s)</div>`;
+    }
+
+    function selectScene(i) {
+      state.selectedScene = Math.max(0, Math.min(state.scenes.length - 1, i));
+      let t = 0;
+      for (let k = 0; k < state.selectedScene; k++) t += state.scenes[k].duration;
+      state.currentTime = t + 0.05;
+      updateScrubberUI();
+      renderSceneLists();
+      loadSceneIntoInspector();
+      renderFrame(state.currentTime);
+    }
+
+    function loadSceneIntoInspector() {
+      const s = state.scenes[state.selectedScene];
+      if (!s) return;
+      document.getElementById('inspector-title').textContent = `Scene ${state.selectedScene + 1} of ${state.scenes.length}`;
+      document.getElementById('ed-title').value = s.title;
+      document.getElementById('ed-narration').value = s.narration;
+      document.getElementById('ed-prompt').value = s.visualPrompt;
+      document.getElementById('ed-duration').value = s.duration;
+      document.getElementById('ed-dur-val').textContent = `${s.duration.toFixed(1)}s`;
+      document.getElementById('ed-camera').value = s.camera;
+      document.getElementById('ed-transition').value = s.transition;
+      document.getElementById('ed-motif').value = s.motif || 'waves';
+    }
+
+    function updateSceneField(field, val) {
+      const s = state.scenes[state.selectedScene];
+      if (!s) return;
+      s[field] = val;
+      if (field === 'duration') document.getElementById('ed-dur-val').textContent = `${val.toFixed(1)}s`;
+      renderSceneLists();
+      updatePreviewMeta();
+      renderFrame(state.currentTime);
+    }
+
+    function updateGrade() {
+      state.brightness = parseInt(document.getElementById('grade-bright').value, 10);
+      state.contrast = parseInt(document.getElementById('grade-contrast').value, 10);
+      state.saturation = parseInt(document.getElementById('grade-sat').value, 10);
+      renderFrame(state.currentTime);
+    }
+
+    function moveScene(dir) {
+      const i = state.selectedScene;
+      const j = i + dir;
+      if (j < 0 || j >= state.scenes.length) return;
+      [state.scenes[i], state.scenes[j]] = [state.scenes[j], state.scenes[i]];
+      state.selectedScene = j;
+      renderSceneLists();
+      loadSceneIntoInspector();
+      renderFrame(state.currentTime);
+    }
+    function duplicateScene() {
+      const s = state.scenes[state.selectedScene];
+      if (!s) return;
+      const copy = { ...s, id: Date.now(), title: s.title + ' (Copy)' };
+      state.scenes.splice(state.selectedScene + 1, 0, copy);
+      state.selectedScene++;
+      renderSceneLists();
+      loadSceneIntoInspector();
+      updatePreviewMeta();
+      showToast('Scene duplicated');
+    }
+    function addNewScene() {
+      state.scenes.push({
+        id: Date.now(), title: `Scene ${state.scenes.length + 1}`,
+        narration: 'Yahan apni nayi scene ka voiceover aur caption likhein.',
+        visualPrompt: 'Modern cinematic wide shot with balanced studio lighting',
+        duration: 4.5, camera: 'zoom-in', transition: 'fade', motif: 'waves', hue: (state.scenes.length * 60 + 180) % 360
+      });
+      state.selectedScene = state.scenes.length - 1;
+      renderSceneLists();
+      loadSceneIntoInspector();
+      updatePreviewMeta();
+      showToast('New scene added');
+    }
+    function deleteScene() {
+      if (state.scenes.length <= 1) return showToast('At least 1 scene required');
+      state.scenes.splice(state.selectedScene, 1);
+      state.selectedScene = Math.max(0, state.selectedScene - 1);
+      state.currentTime = 0;
+      renderSceneLists();
+      loadSceneIntoInspector();
+      updatePreviewMeta();
+      renderFrame(0);
+      showToast('Scene deleted');
+    }
+
+    // Conversational AI Edit Bar
+    function quickEdit(cmd) {
+      document.getElementById('ai-edit-input').value = cmd;
+      applyConversationalEdit({ preventDefault() {} });
+    }
+    async function applyConversationalEdit(e) {
+      e.preventDefault();
+      const q = document.getElementById('ai-edit-input').value.trim().toLowerCase();
+      if (!q) return;
+      let applied = [];
+      if (q.includes('fast') || q.includes('tez') || q.includes('quick')) {
+        state.scenes.forEach(s => s.duration = Math.max(2.5, +(s.duration * 0.72).toFixed(1)));
+        applied.push('faster pacing');
+      }
+      if (q.includes('slow') || q.includes('dheere') || q.includes('calm')) {
+        state.scenes.forEach(s => s.duration = Math.min(12, +(s.duration * 1.28).toFixed(1)));
+        applied.push('slower pacing');
+      }
+      if (q.includes('noir') || q.includes('black') || q.includes('b&w') || q.includes('mono')) {
+        state.grade = 'noir'; applied.push('Noir B&W grade');
+      } else if (q.includes('teal') || q.includes('orange') || q.includes('cinema')) {
+        state.grade = 'teal'; applied.push('Teal & Orange grade');
+      } else if (q.includes('warm') || q.includes('gold')) {
+        state.grade = 'warm'; applied.push('Golden Hour grade');
+      } else if (q.includes('crisp') || q.includes('tech')) {
+        state.grade = 'crisp'; applied.push('Crisp Tech grade');
+      }
+      if (q.includes('viral') || q.includes('bold')) { state.captionStyle = 'viral'; applied.push('Bold Viral captions'); }
+      if (q.includes('word pop') || q.includes('karaoke')) { state.captionStyle = 'wordpop'; applied.push('Word Pop captions'); }
+      if (q.includes('16:9') || q.includes('youtube') || q.includes('wide')) { state.ratio = '16:9'; applyRatioCanvasSize(); applied.push('16:9 ratio'); }
+      if (q.includes('9:16') || q.includes('reel') || q.includes('short')) { state.ratio = '9:16'; applyRatioCanvasSize(); applied.push('9:16 ratio'); }
+      if (q.includes('zoom')) { state.scenes.forEach(s => s.camera = 'zoom-in'); applied.push('zoom-in camera'); }
+      if (q.includes('pan')) { state.scenes.forEach((s, i) => s.camera = i % 2 ? 'pan-left' : 'pan-right'); applied.push('pan moves'); }
+      if (q.includes('music off') || q.includes('mute music')) { state.musicEnabled = false; stopMusic(); document.getElementById('btn-toggle-music').textContent = 'Music: Off'; applied.push('music muted'); }
+
+      if (!applied.length) {
+        // Apply edit instruction to selected scene prompt
+        const s = state.scenes[state.selectedScene];
+        s.visualPrompt = `${s.visualPrompt} — Edit note: ${document.getElementById('ai-edit-input').value.trim()}`;
+        applied.push('scene visual edit prompt updated');
+      }
+      document.querySelectorAll('.grade-chip').forEach(b => b.classList.toggle('chip-active', b.dataset.grade === state.grade));
+      document.querySelectorAll('.cap-chip').forEach(b => b.classList.toggle('chip-active', b.dataset.cap === state.captionStyle));
+      document.querySelectorAll('.ratio-chip').forEach(b => b.classList.toggle('chip-active', b.dataset.ratio === state.ratio));
+      renderSceneLists();
+      loadSceneIntoInspector();
+      updatePreviewMeta();
+      renderFrame(state.currentTime);
+      document.getElementById('ai-edit-input').value = '';
+      showToast('Applied: ' + applied.join(', '));
+    }
+
+    // ==================== REAL-TIME CANVAS VIDEO ENGINE ====================
+    function applyRatioCanvasSize() {
+      const c = document.getElementById('video-canvas');
+      const dim = RATIOS[state.ratio] || RATIOS['9:16'];
+      c.width = dim.w;
+      c.height = dim.h;
+    }
+
+    function sceneAtTime(t) {
+      let acc = 0;
+      for (let i = 0; i < state.scenes.length; i++) {
+        const s = state.scenes[i];
+        if (t < acc + s.duration || i === state.scenes.length - 1) {
+          return { index: i, scene: s, localT: Math.max(0, t - acc), progress: Math.min(1, Math.max(0, (t - acc) / s.duration)) };
+        }
+        acc += s.duration;
+      }
+      return { index: 0, scene: state.scenes[0], localT: 0, progress: 0 };
+    }
+
+    function getCanvasFilterString() {
+      let b = state.brightness, c = state.contrast, sat = state.saturation, sepia = 0, hue = 0, gray = 0;
+      if (state.grade === 'teal') { c += 12; sat += 14; hue = -6; }
+      if (state.grade === 'warm') { sepia = 26; sat += 16; b += 4; }
+      if (state.grade === 'noir') { gray = 100; c += 24; }
+      if (state.grade === 'crisp') { c += 10; b += 5; sat += 8; }
+      return `brightness(${b}%) contrast(${c}%) saturate(${sat}%) sepia(${sepia}%) grayscale(${gray}%) hue-rotate(${hue}deg)`;
+    }
+
+    function renderFrame(t) {
+      const canvas = document.getElementById('video-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width, H = canvas.height;
+      const { index, scene, localT, progress } = sceneAtTime(t);
+      if (!scene) return;
+
+      ctx.save();
+      ctx.filter = getCanvasFilterString();
+
+      // Base atmospheric gradient background tuned to scene hue
+      const hue = scene.hue ?? 205;
+      const isMinimal = state.style === 'minimal';
+      const bg = ctx.createLinearGradient(0, 0, W, H);
+      if (isMinimal) {
+        bg.addColorStop(0, `hsl(${hue}, 18%, 12%)`);
+        bg.addColorStop(1, `hsl(${(hue + 28) % 360}, 20%, 6%)`);
+      } else {
+        bg.addColorStop(0, `hsl(${hue}, 44%, 13%)`);
+        bg.addColorStop(0.55, `hsl(${(hue + 24) % 360}, 36%, 9%)`);
+        bg.addColorStop(1, `hsl(${(hue + 52) % 360}, 42%, 6%)`);
+      }
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+
+      // Camera Move Transform (Ken Burns / Pan / Zoom)
+      let scale = 1, tx = 0, ty = 0;
+      if (scene.camera === 'zoom-in') scale = 1 + progress * 0.14;
+      if (scene.camera === 'zoom-out') scale = 1.14 - progress * 0.12;
+      if (scene.camera === 'pan-right') { scale = 1.1; tx = (progress - 0.5) * W * 0.08; }
+      if (scene.camera === 'pan-left') { scale = 1.1; tx = (0.5 - progress) * W * 0.08; }
+
+      // Transition entry effect
+      const entry = Math.min(1, localT / 0.45);
+      if (scene.transition === 'zoom' && entry < 1) scale += (1 - entry) * 0.16;
+      if (scene.transition === 'slide' && entry < 1) tx += (1 - entry) * W * 0.25;
+
+      ctx.save();
+      ctx.translate(W / 2 + tx, H / 2 + ty);
+      ctx.scale(scale, scale);
+      ctx.translate(-W / 2, -H / 2);
+
+      // Draw Procedural Scene Artwork by Motif
+      drawMotif(ctx, W, H, scene.motif || 'waves', hue, t, progress);
+
+      ctx.restore();
+      ctx.filter = 'none';
+
+      // Subtle cinematic letterbox vignette
+      const vig = ctx.createRadialGradient(W/2, H/2, Math.min(W,H)*0.28, W/2, H/2, Math.max(W,H)*0.75);
+      vig.addColorStop(0, 'rgba(0,0,0,0)');
+      vig.addColorStop(1, 'rgba(0,0,0,0.52)');
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, W, H);
+
+      // Top metadata badge
+      const pad = Math.round(W * 0.055);
+      ctx.font = `600 ${Math.max(14, Math.round(W * 0.028))}px system-ui, -apple-system, sans-serif`;
+      ctx.fillStyle = 'rgba(255,255,255,0.72)';
+      ctx.textAlign = 'left';
+      ctx.fillText(`SCENE ${index + 1}/${state.scenes.length}`, pad, pad + 12);
+      ctx.textAlign = 'right';
+      ctx.fillText(state.models.video.replace('gemini-','').toUpperCase(), W - pad, pad + 12);
+
+      // Main Scene Headline Card
+      const titleY = H * 0.28;
+      const headSize = Math.max(22, Math.round(W * (W < H ? 0.082 : 0.055)));
+      ctx.textAlign = 'center';
+      ctx.font = `800 ${headSize}px system-ui, -apple-system, sans-serif`;
+      const titleAlpha = Math.min(1, localT / 0.35);
+      ctx.save();
+      ctx.globalAlpha = titleAlpha;
+      ctx.shadowColor = 'rgba(0,0,0,0.45)';
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = '#ffffff';
+      drawWrappedText(ctx, scene.title, W / 2, titleY, W * 0.84, headSize * 1.15);
+      ctx.restore();
+
+      // Subtle visual prompt tag
+      ctx.font = `500 ${Math.max(12, Math.round(W * 0.024))}px system-ui, -apple-system, sans-serif`;
+      ctx.fillStyle = `hsla(${(hue + 20)%360}, 75%, 78%, 0.78)`;
+      ctx.fillText(state.style.toUpperCase() + ' · ' + scene.camera.toUpperCase(), W / 2, titleY - headSize * 0.95);
+
+      // Auto-Captions Layer
+      if (state.captionStyle !== 'off' && scene.narration) {
+        drawCaptions(ctx, W, H, scene.narration, progress, hue);
+      }
+
+      // Fade transition curtain
+      if (scene.transition === 'fade' && entry < 1) {
+        ctx.fillStyle = `rgba(0,0,0,${(1 - entry) * 0.7})`;
+        ctx.fillRect(0, 0, W, H);
+      }
+
+      // Top Progress Bar
+      const tot = totalDuration();
+      const overall = tot > 0 ? Math.min(1, t / tot) : 0;
+      ctx.fillStyle = 'rgba(255,255,255,0.22)';
+      ctx.fillRect(0, 0, W, 5);
+      ctx.fillStyle = `hsl(${hue}, 80%, 66%)`;
+      ctx.fillRect(0, 0, W * overall, 5);
+
+      ctx.restore();
+    }
+
+    function drawMotif(ctx, W, H, motif, hue, t, progress) {
+      if (motif === 'orb') {
+        const cx = W * (0.5 + Math.sin(t * 0.5) * 0.08);
+        const cy = H * 0.48;
+        const r = Math.min(W, H) * 0.34;
+        const g = ctx.createRadialGradient(cx, cy - r * 0.25, r * 0.06, cx, cy, r * 1.45);
+        g.addColorStop(0, `hsla(${(hue + 15)%360}, 85%, 72%, 0.58)`);
+        g.addColorStop(0.5, `hsla(${hue}, 70%, 45%, 0.24)`);
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(cx, cy, r * 1.45, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = `hsla(${(hue + 25)%360}, 80%, 82%, 0.28)`;
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(cx, cy, r * (0.85 + Math.sin(t) * 0.03), 0, Math.PI * 2); ctx.stroke();
+      } else if (motif === 'waves') {
+        for (let k = 0; k < 5; k++) {
+          ctx.beginPath();
+          const baseY = H * (0.42 + k * 0.075);
+          ctx.moveTo(0, H);
+          for (let x = 0; x <= W; x += 24) {
+            const y = baseY + Math.sin(x * 0.011 + t * (1.2 + k * 0.22) + k) * (24 + k * 6);
+            ctx.lineTo(x, y);
+          }
+          ctx.lineTo(W, H);
+          ctx.closePath();
+          ctx.fillStyle = `hsla(${(hue + k * 14)%360}, 65%, ${52 - k * 5}%, ${0.14 + k * 0.03})`;
+          ctx.fill();
+        }
+      } else if (motif === 'bars') {
+        const count = 24;
+        const bw = W / (count * 1.5);
+        const startX = (W - count * bw * 1.4) / 2;
+        for (let i = 0; i < count; i++) {
+          const amp = (Math.sin(t * 3.5 + i * 0.55) * 0.5 + 0.5) * 0.6 + 0.18;
+          const bh = amp * H * 0.34;
+          ctx.fillStyle = `hsla(${(hue + i * 3)%360}, 78%, 62%, 0.52)`;
+          ctx.beginPath();
+          ctx.roundRect(startX + i * bw * 1.4, H * 0.56 - bh / 2, bw, bh, 6);
+          ctx.fill();
+        }
+      } else if (motif === 'rays') {
+        ctx.save();
+        ctx.translate(W / 2, H * 0.45);
+        ctx.rotate(t * 0.12);
+        const maxR = Math.max(W, H) * 0.9;
+        for (let i = 0; i < 12; i++) {
+          ctx.rotate((Math.PI * 2) / 12);
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(-maxR * 0.09, -maxR);
+          ctx.lineTo(maxR * 0.09, -maxR);
+          ctx.closePath();
+          ctx.fillStyle = `hsla(${(hue + i * 5)%360}, 75%, 68%, 0.08)`;
+          ctx.fill();
+        }
+        ctx.restore();
+      } else if (motif === 'stars') {
+        for (let i = 0; i < 72; i++) {
+          const sx = ((i * 197.3 + t * (10 + (i % 7) * 5)) % W);
+          const sy = ((i * 93.7 + Math.sin(t + i) * 14) % H + H) % H;
+          const sr = (i % 4) + 1.2;
+          ctx.fillStyle = `hsla(${(hue + i)%360}, 70%, 88%, ${0.25 + (i % 5) * 0.14})`;
+          ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fill();
+        }
+      } else if (motif === 'frames') {
+        for (let i = 0; i < 4; i++) {
+          const fw = W * 0.46;
+          const fh = H * 0.14;
+          const fx = W * 0.27 + Math.sin(t * 0.8 + i * 1.4) * W * 0.14;
+          const fy = H * (0.4 + i * 0.11);
+          ctx.strokeStyle = `hsla(${(hue + i * 18)%360}, 72%, 70%, 0.35)`;
+          ctx.fillStyle = `hsla(${(hue + i * 18)%360}, 50%, 30%, 0.22)`;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(fx, fy, fw, fh, 14);
+          ctx.fill(); ctx.stroke();
+        }
+      }
+    }
+
+    function drawCaptions(ctx, W, H, text, progress, hue) {
+      const words = text.split(/\s+/).filter(Boolean);
+      if (!words.length) return;
+      const chunkSize = W < H ? 5 : 8;
+      const activeWordIdx = Math.min(words.length - 1, Math.floor(progress * words.length));
+      const chunkStart = Math.floor(activeWordIdx / chunkSize) * chunkSize;
+      const visibleWords = words.slice(chunkStart, chunkStart + chunkSize);
+      const localActive = activeWordIdx - chunkStart;
+      const y = H * (W < H ? 0.78 : 0.83);
+      const fSize = Math.max(18, Math.round(W * (W < H ? 0.052 : 0.036)));
+
+      ctx.save();
+      ctx.font = `${state.captionStyle === 'viral' ? 900 : 700} ${fSize}px system-ui, -apple-system, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      const line = visibleWords.join(' ');
+      if (state.captionStyle === 'cinema') {
+        ctx.fillStyle = 'rgba(0,0,0,0.68)';
+        const mw = Math.min(W * 0.9, ctx.measureText(line).width + 38);
+        ctx.beginPath(); ctx.roundRect((W - mw)/2, y - fSize * 0.95, mw, fSize * 1.9, 10); ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(line, W / 2, y);
+      } else if (state.captionStyle === 'minimal') {
+        ctx.shadowColor = 'rgba(0,0,0,0.6)';
+        ctx.shadowBlur = 8;
+        ctx.fillStyle = 'rgba(255,255,255,0.92)';
+        ctx.fillText(line, W / 2, y);
+      } else {
+        // Word Pop / Bold Viral with active word highlight
+        const spaceW = ctx.measureText(' ').width;
+        const widths = visibleWords.map(w => ctx.measureText(state.captionStyle === 'viral' ? w.toUpperCase() : w).width);
+        const totW = widths.reduce((a, b) => a + b, 0) + spaceW * (visibleWords.length - 1);
+        if (totW > W * 0.88) {
+          ctx.shadowColor = 'rgba(0,0,0,0.7)'; ctx.shadowBlur = 12;
+          ctx.fillStyle = '#ffffff';
+          drawWrappedText(ctx, line, W / 2, y, W * 0.86, fSize * 1.25);
+        } else {
+          let x = (W - totW) / 2;
+          visibleWords.forEach((rawW, idx) => {
+            const w = state.captionStyle === 'viral' ? rawW.toUpperCase() : rawW;
+            const cw = widths[idx];
+            if (idx === localActive) {
+              ctx.fillStyle = `hsl(${(hue + 22)%360}, 92%, 62%)`;
+              ctx.beginPath();
+              ctx.roundRect(x - 6, y - fSize * 0.72, cw + 12, fSize * 1.44, 8);
+              ctx.fill();
+              ctx.fillStyle = '#0a0a0a';
+            } else {
+              ctx.shadowColor = 'rgba(0,0,0,0.75)';
+              ctx.shadowBlur = 10;
+              ctx.fillStyle = '#ffffff';
+            }
+            ctx.textAlign = 'left';
+            ctx.fillText(w, x, y);
+            ctx.shadowBlur = 0;
+            x += cw + spaceW;
+          });
+        }
+      }
+      ctx.restore();
+    }
+
+    function drawWrappedText(ctx, text, x, y, maxW, lineH) {
+      const words = text.split(' ');
+      let line = '', lines = [];
+      for (let i = 0; i < words.length; i++) {
+        const test = line ? line + ' ' + words[i] : words[i];
+        if (ctx.measureText(test).width > maxW && line) { lines.push(line); line = words[i]; }
+        else line = test;
+      }
+      if (line) lines.push(line);
+      const startY = y - ((lines.length - 1) * lineH) / 2;
+      lines.forEach((ln, idx) => ctx.fillText(ln, x, startY + idx * lineH));
+    }
+
+    // ==================== PLAYBACK + VOICE + SYNTH MUSIC ====================
+    function togglePlay() {
+      if (state.playing) pausePlayback();
+      else startPlayback();
+    }
+
+    function startPlayback() {
+      if (state.currentTime >= totalDuration() - 0.05) {
+        state.currentTime = 0;
+        state.lastSpokenIdx = -1;
+      }
+      state.playing = true;
+      state.lastFrameTs = performance.now();
+      document.getElementById('icon-play').classList.add('hidden');
+      document.getElementById('icon-pause').classList.remove('hidden');
+      if (state.musicEnabled) startAmbientMusic();
+      state.rafId = requestAnimationFrame(tick);
+    }
+
+    function pausePlayback() {
+      state.playing = false;
+      document.getElementById('icon-play').classList.remove('hidden');
+      document.getElementById('icon-pause').classList.add('hidden');
+      cancelAnimationFrame(state.rafId);
+      stopSpeech();
+      stopMusic();
+    }
+
+    function restartPlayback() {
+      state.currentTime = 0;
+      state.lastSpokenIdx = -1;
+      updateScrubberUI();
+      renderFrame(0);
+      if (!state.playing) startPlayback();
+      else { stopSpeech(); speakSceneIfEnabled(0); }
+    }
+
+    function tick(now) {
+      if (!state.playing) return;
+      const dt = Math.min(0.1, (now - state.lastFrameTs) / 1000);
+      state.lastFrameTs = now;
+      state.currentTime += dt;
+      const tot = totalDuration();
+      if (state.currentTime >= tot) {
+        state.currentTime = tot;
+        updateScrubberUI();
+        renderFrame(tot);
+        pausePlayback();
+        return;
+      }
+      const { index } = sceneAtTime(state.currentTime);
+      if (index !== state.lastSpokenIdx) {
+        state.lastSpokenIdx = index;
+        state.selectedScene = index;
+        speakSceneIfEnabled(index);
+        if (state.activeTab === 'editor') loadSceneIntoInspector();
+      }
+      updateScrubberUI();
+      renderFrame(state.currentTime);
+      state.rafId = requestAnimationFrame(tick);
+    }
+
+    function scrubTo(val) {
+      const tot = totalDuration();
+      state.currentTime = (Number(val) / 1000) * tot;
+      state.lastSpokenIdx = -1;
+      updateScrubberUI();
+      renderFrame(state.currentTime);
+    }
+
+    function updateScrubberUI() {
+      const tot = totalDuration();
+      const s = document.getElementById('scrub-slider');
+      if (s) s.value = tot > 0 ? Math.round((state.currentTime / tot) * 1000) : 0;
+      const tr = document.getElementById('time-readout');
+      if (tr) tr.textContent = fmtTime(state.currentTime);
+      document.getElementById('preview-meta').textContent = `${state.ratio} · ${state.scenes.length} scenes · ${fmtTime(state.currentTime)} / ${fmtTime(tot)}`;
+    }
+
+    function fmtTime(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+    }
+
+    function toggleVoiceover() {
+      state.voiceEnabled = !state.voiceEnabled;
+      document.getElementById('btn-toggle-voice').textContent = `Voice: ${state.voiceEnabled ? 'On' : 'Off'}`;
+      if (!state.voiceEnabled) stopSpeech();
+    }
+    function toggleMusic() {
+      state.musicEnabled = !state.musicEnabled;
+      document.getElementById('btn-toggle-music').textContent = `Music: ${state.musicEnabled ? 'On' : 'Off'}`;
+      if (!state.musicEnabled) stopMusic();
+      else if (state.playing) startAmbientMusic();
+    }
+
+    function speakSceneIfEnabled(idx) {
+      if (!state.voiceEnabled) return;
+      const s = state.scenes[idx];
+      if (!s || !s.narration) return;
+      speakText(s.narration, 1.0, 1.0);
+    }
+
+    function speakText(text, rate, pitch) {
+      try {
+        if (!('speechSynthesis' in window)) return;
+        window.speechSynthesis.cancel();
+        const cleaned = text.replace(/\[[^\]]+\]/g, ' ');
+        const utt = new SpeechSynthesisUtterance(cleaned);
+        const lang = document.getElementById('opt-lang')?.value || 'hinglish';
+        utt.lang = lang === 'hi-IN' ? 'hi-IN' : 'en-IN';
+        utt.rate = rate;
+        utt.pitch = pitch;
+        window.speechSynthesis.speak(utt);
+      } catch (_) {}
+    }
+
+    function stopSpeech() {
+      try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (_) {}
+    }
+
+    // Subtle synthesized Web Audio ambient pad so background music actually plays
+    function startAmbientMusic() {
+      stopMusic();
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        if (!state.audioCtx) state.audioCtx = new AC();
+        if (state.audioCtx.state === 'suspended') state.audioCtx.resume();
+        const chords = {
+          cinematic: [[220,261.6,329.6],[196,246.9,293.6],[174.6,220,261.6],[196,246.9,329.6]],
+          energetic: [[261.6,329.6,392],[293.6,349.2,440],[329.6,392,493.8],[261.6,329.6,392]],
+          lofi: [[220,261.6,311.1],[196,233.1,293.6],[174.6,220,261.6],[164.8,196,246.9]],
+          documentary: [[146.8,174.6,220],[130.8,164.8,196],[116.5,146.8,174.6],[130.8,164.8,196]],
+          minimal: [[261.6,329.6,493.8],[220,261.6,392],[174.6,220,329.6],[196,246.9,392]]
+        }[state.musicMood] || [[220,261.6,329.6]];
+        let step = 0;
+        const playChord = () => {
+          const notes = chords[step % chords.length]; step++;
+          const now = state.audioCtx.currentTime;
+          notes.forEach(freq => {
+            const osc = state.audioCtx.createOscillator();
+            const g = state.audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.value = freq;
+            g.gain.setValueAtTime(0.0001, now);
+            g.gain.exponentialRampToValueAtTime(0.025, now + 0.4);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + 2.4);
+            osc.connect(g); g.connect(state.audioCtx.destination);
+            osc.start(now); osc.stop(now + 2.5);
+          });
+        };
+        playChord();
+        state.musicTimer = setInterval(playChord, 2400);
+      } catch (_) {}
+    }
+    function stopMusic() {
+      clearInterval(state.musicTimer);
+      state.musicTimer = null;
+    }
+    function restartMusicIfPlaying() {
+      if (state.playing && state.musicEnabled) startAmbientMusic();
+    }
+
+    // ==================== VOICE & LIVE STUDIO ====================
+    function toggleDualSpeaker() {
+      state.dualSpeaker = !state.dualSpeaker;
+      document.getElementById('tts-speaker-mode').textContent = state.dualSpeaker ? 'Mode: 2-Speaker Dialogue' : 'Mode: Single Speaker';
+      document.getElementById('speaker-b-row').classList.toggle('hidden', !state.dualSpeaker);
+    }
+    function insertTag(tag) {
+      const el = document.getElementById('voice-script-input');
+      const pos = el.selectionStart || el.value.length;
+      el.value = el.value.slice(0, pos) + ` ${tag} ` + el.value.slice(pos);
+      el.focus();
+    }
+
+    let waveAnim = null;
+    function drawWaveformIdle() {
+      const c = document.getElementById('wave-canvas');
+      if (!c) return;
+      const ctx = c.getContext('2d');
+      const prim = getComputedStyle(document.documentElement).getPropertyValue('--primary').trim() || '#2563eb';
+      ctx.clearRect(0, 0, c.width, c.height);
+      const bars = 48;
+      for (let i = 0; i < bars; i++) {
+        const h = 8 + Math.sin(i * 0.45) * 6 + 6;
+        ctx.fillStyle = prim;
+        ctx.globalAlpha = 0.45;
+        ctx.fillRect(i * (c.width / bars) + 2, (c.height - h)/2, 6, h);
+      }
+      ctx.globalAlpha = 1;
+    }
+    function animateWave(active) {
+      cancelAnimationFrame(waveAnim);
+      if (!active) return drawWaveformIdle();
+      const c = document.getElementById('wave-canvas');
+      const ctx = c.getContext('2d');
+      const prim = getComputedStyle(document.documentElement).getPropertyValue('--primary').trim() || '#2563eb';
+      const loop = (t) => {
+        ctx.clearRect(0, 0, c.width, c.height);
+        const bars = 48;
+        for (let i = 0; i < bars; i++) {
+          const h = 10 + Math.abs(Math.sin(t * 0.008 + i * 0.42)) * 46;
+          ctx.fillStyle = prim;
+          ctx.fillRect(i * (c.width / bars) + 2, (c.height - h)/2, 6, h);
+        }
+        waveAnim = requestAnimationFrame(loop);
+      };
+      waveAnim = requestAnimationFrame(loop);
+    }
+
+    async function speakVoiceStudio() {
+      const txt = document.getElementById('voice-script-input').value.trim();
+      if (!txt) return showToast('Enter a voiceover script');
+      const rate = parseFloat(document.getElementById('voice-rate').value) || 1;
+      const pitch = parseFloat(document.getElementById('voice-pitch').value) || 1;
+      animateWave(true);
+
+      if (state.apiKey && state.models.tts.includes('tts')) {
+        try {
+          const persona = document.getElementById('voice-persona-select').value;
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${state.models.tts}:generateContent?key=${encodeURIComponent(state.apiKey)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: txt }] }],
+              generationConfig: {
+                responseModalities: ['AUDIO'],
+                speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: persona } } }
+              }
+            })
+          });
+          if (res.ok) {
+            const data = await res.json();
+            const b64 = data.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
+            if (b64) {
+              const audioEl = document.getElementById('tts-audio-el');
+              audioEl.src = 'data:audio/wav;base64,' + b64;
+              audioEl.classList.remove('hidden');
+              audioEl.play().catch(()=>{});
+              audioEl.onended = () => animateWave(false);
+              showToast('Playing live Gemini TTS audio');
+              return;
+            }
+          }
+        } catch (_) {}
+      }
+
+      speakText(txt, rate, pitch);
+      showToast('Previewing voiceover (Web Speech)');
+      setTimeout(() => animateWave(false), Math.min(9000, Math.max(2500, txt.length * 65)));
+    }
+
+    function applyVoiceToScene() {
+      const txt = document.getElementById('voice-script-input').value.trim();
+      if (!txt) return;
+      state.scenes[state.selectedScene].narration = txt.replace(/\[[^\]]+\]\s*/g, '');
+      renderSceneLists();
+      loadSceneIntoInspector();
+      showToast(`Updated Scene ${state.selectedScene + 1} voiceover`);
+    }
+
+    // Mic Speech-to-Captions
+    let recog = null, micActive = false;
+    function toggleMicDictation() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return showToast('Speech recognition not supported in this browser');
+      const btn = document.getElementById('btn-mic');
+      if (micActive) {
+        recog?.stop(); micActive = false; btn.textContent = 'Start Mic Capture'; return;
+      }
+      recog = new SR();
+      recog.continuous = true;
+      recog.interimResults = true;
+      recog.lang = 'hi-IN';
+      recog.onresult = (ev) => {
+        let out = '';
+        for (let i = 0; i < ev.results.length; i++) out += ev.results[i][0].transcript + ' ';
+        document.getElementById('transcribe-out').value = out.trim();
+      };
+      recog.onerror = () => { micActive = false; btn.textContent = 'Start Mic Capture'; };
+      recog.start();
+      micActive = true;
+      btn.textContent = 'Stop Mic Capture';
+      showToast('Listening... speak in Hindi or English');
+    }
+
+    function sendTranscriptToNewScene() {
+      const txt = document.getElementById('transcribe-out').value.trim();
+      if (!txt) return showToast('Transcript is empty');
+      state.scenes.push({
+        id: Date.now(), title: 'VOICE SCENE', narration: txt,
+        visualPrompt: `Editorial shot matching narration: ${txt.slice(0, 80)}`,
+        duration: 5.0, camera: 'zoom-in', transition: 'fade', motif: 'bars', hue: 195
+      });
+      state.selectedScene = state.scenes.length - 1;
+      renderSceneLists();
+      updatePreviewMeta();
+      showToast('Added transcript as new scene');
+    }
+
+    // ==================== ALL MODELS HUB ====================
+    function renderModelsHub() {
+      const q = (document.getElementById('model-search')?.value || '').trim().toLowerCase();
+      const filtered = MODELS.filter(m =>
+        (state.modelFilter === 'all' || m.cat === state.modelFilter) &&
+        (!q || m.name.toLowerCase().includes(q) || m.id.toLowerCase().includes(q) || m.desc.toLowerCase().includes(q))
+      );
+      const grid = document.getElementById('models-grid');
+      grid.innerHTML = filtered.map(m => {
+        const usable = ['reasoning','video','image','tts','live','music'].includes(m.cat);
+        return `
+          <div class="p-3 rounded-xl border border-[var(--border)] bg-[var(--content)] flex flex-col justify-between gap-2.5">
+            <div class="space-y-1">
+              <div class="flex items-start justify-between gap-2">
+                <div class="text-xs font-semibold">${m.name}</div>
+                <span class="text-xs px-2 py-0.5 rounded-full border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] shrink-0">${m.badge}</span>
+              </div>
+              <div class="font-mono text-xs text-[var(--link)] break-all">${m.id}</div>
+              <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">${m.desc}</p>
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-1 border-t border-[var(--border)]">
+              <span class="text-xs text-[var(--muted-foreground)] font-mono">${m.ctx}</span>
+              ${usable ? `<button type="button" onclick="useModel('${m.cat}','${m.id}')" class="px-2.5 py-1 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium cursor-pointer">Use in Studio</button>` : `<span class="text-xs text-[var(--muted-foreground)]">Pipeline API</span>`}
+            </div>
+          </div>
+        `;
+      }).join('') || `<p class="text-xs text-[var(--muted-foreground)] col-span-full">No matching models found.</p>`;
+    }
+
+    function useModel(cat, id) {
+      if (cat === 'reasoning') state.models.brain = id;
+      if (cat === 'video') state.models.video = id;
+      if (cat === 'image') state.models.image = id;
+      if (cat === 'tts' || cat === 'live') state.models.tts = id;
+      if (cat === 'music') state.models.music = id;
+      syncModelSelects();
+      updateSdkCode();
+      showToast(`Selected ${id}`);
+    }
+
+    // ==================== REAL WEBM VIDEO EXPORT + SRT/VTT/JSON ====================
+    async function exportWebMVideo() {
+      const btn = document.getElementById('btn-export-webm');
+      const wrap = document.getElementById('export-progress-wrap');
+      const bar = document.getElementById('export-bar');
+      const pct = document.getElementById('export-pct');
+      const canvas = document.getElementById('video-canvas');
+      if (!canvas.captureStream || typeof MediaRecorder === 'undefined') {
+        return showToast('WebM MediaRecorder is not supported in this browser');
+      }
+      pausePlayback();
+      btn.disabled = true;
+      wrap.classList.remove('hidden');
+
+      const stream = canvas.captureStream(30);
+      const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
+      const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 3500000 });
+      const chunks = [];
+      rec.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+      rec.onstop = () => {
+        const blob = new Blob(chunks, { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `cinegemini-${state.ratio.replace(':','x')}.webm`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        btn.disabled = false;
+        bar.style.width = '100%';
+        pct.textContent = '100%';
+        document.getElementById('export-status-text').textContent = 'Download complete!';
+        showToast('WebM video downloaded!');
+      };
+
+      const tot = totalDuration();
+      const fps = 30;
+      const totalFrames = Math.ceil(tot * fps);
+      rec.start();
+      for (let f = 0; f <= totalFrames; f++) {
+        renderFrame(f / fps);
+        const p = Math.round((f / totalFrames) * 100);
+        bar.style.width = p + '%';
+        pct.textContent = p + '%';
+        document.getElementById('export-status-text').textContent = `Rendering frame ${f}/${totalFrames}...`;
+        await new Promise(r => setTimeout(r, 1000 / fps));
+      }
+      rec.stop();
+    }
+
+    function buildSubtitles(vtt) {
+      let acc = 0, out = vtt ? 'WEBVTT\n\n' : '';
+      const fmt = (sec) => {
+        const h = String(Math.floor(sec / 3600)).padStart(2,'0');
+        const m = String(Math.floor((sec % 3600) / 60)).padStart(2,'0');
+        const s = String(Math.floor(sec % 60)).padStart(2,'0');
+        const ms = String(Math.round((sec % 1) * 1000)).padStart(3,'0');
+        return `${h}:${m}:${s}${vtt?'.':','}${ms}`;
+      };
+      state.scenes.forEach((sc, i) => {
+        const start = fmt(acc), end = fmt(acc + sc.duration);
+        out += `${vtt ? '' : (i+1) + '\n'}${start} --> ${end}\n${sc.narration}\n\n`;
+        acc += sc.duration;
+      });
+      return out;
+    }
+    function downloadText(filename, content, type) {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([content], { type }));
+      a.download = filename; a.click();
+    }
+    function downloadSRT() { downloadText('cinegemini-captions.srt', buildSubtitles(false), 'text/plain'); showToast('SRT downloaded'); }
+    function downloadVTT() { downloadText('cinegemini-captions.vtt', buildSubtitles(true), 'text/vtt'); showToast('VTT downloaded'); }
+    function downloadJSON() {
+      downloadText('cinegemini-project.json', JSON.stringify({ title: state.projectTitle, ratio: state.ratio, style: state.style, grade: state.grade, models: state.models, scenes: state.scenes }, null, 2), 'application/json');
+      showToast('Project JSON exported');
+    }
+    function importJSON(ev) {
+      const file = ev.target.files?.[0];
+      if (!file) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try {
+          const d = JSON.parse(r.result);
+          if (Array.isArray(d.scenes) && d.scenes.length) {
+            state.projectTitle = d.title || state.projectTitle;
+            state.ratio = d.ratio || state.ratio;
+            state.style = d.style || state.style;
+            if (d.models) state.models = { ...state.models, ...d.models };
+            state.scenes = d.scenes;
+            state.selectedScene = 0;
+            applyRatioCanvasSize(); syncModelSelects(); renderSceneLists(); loadSceneIntoInspector(); updatePreviewMeta(); updateSdkCode(); renderFrame(0);
+            showToast('Project imported!');
+          }
+        } catch (_) { showToast('Invalid project JSON'); }
+      };
+      r.readAsText(file);
+    }
+
+    // ==================== SDK CODE GENERATOR ====================
+    function setSdkLang(l) {
+      state.sdkLang = l;
+      document.querySelectorAll('.sdk-chip').forEach(b => b.classList.toggle('chip-active', b.dataset.sdk === l));
+      updateSdkCode();
+    }
+    function updateSdkCode() {
+      const el = document.getElementById('sdk-code');
+      if (!el) return;
+      const samplePrompt = (state.scenes[0]?.visualPrompt || 'Cinematic smartphone shot').replace(/"/g, '\\"');
+      const narration = (state.scenes[0]?.narration || 'Namaste dosto!').replace(/"/g, '\\"');
+      if (state.sdkLang === 'py') {
+        el.textContent =
+`# pip install -U "google-genai>=3.8.0"
+from google import genai
+
+# v1beta is required for lyria-4, gemini-3.8-flash-tts & nano-banana-3
+client = genai.Client(http_options={"api_version": "v1beta"})
+
+# 1. Script & Storyboard (${state.models.brain})
+script = client.interactions.create(
+    model="${state.models.brain}",
+    input="Write a ${state.scenes.length}-scene ${state.ratio} ${state.style} storyboard for: ${state.projectTitle.replace(/"/g,'\\"')}"
+)
+
+# 2. Video Clip Generation & Edit (${state.models.video}, 3s-15s, up to 4K)
+video = client.interactions.create(
+    model="${state.models.video}",
+    input="${samplePrompt}"
+)
+
+# 3. Expressive Voiceover (${state.models.tts}, WAV output)
+voice = client.models.generate_content(
+    model="${state.models.tts}",
+    contents="[excited] ${narration}"
+)
+
+# 4. Soundtrack (${state.models.music}, 48kHz stereo)
+music = client.interactions.create(
+    model="${state.models.music}",
+    input="${state.musicMood} 48kHz stereo background score, ${Math.round(totalDuration())} seconds"
+)`;
+      } else if (state.sdkLang === 'js') {
+        el.textContent =
+`// npm install @google/genai@latest (v3.12+)
+import { GoogleGenAI } from "@google/genai";
+
+// Opt into v1beta for Lyria 4, 3.8 TTS & Nano Banana 3
+const client = new GoogleGenAI({ httpOptions: { apiVersion: "v1beta" } });
+
+// 1. Storyboard Brain (${state.models.brain})
+const plan = await client.interactions.create({
+  model: "${state.models.brain}",
+  input: "Create a ${state.scenes.length}-scene ${state.ratio} script for: ${state.projectTitle.replace(/"/g,'\\"')}"
+});
+
+// 2. Video Generation & Conversational Edit (${state.models.video})
+const clip = await client.interactions.create({
+  model: "${state.models.video}",
+  input: "${samplePrompt}"
+});
+
+// 3. Keyframe Image (${state.models.image})
+const frame = await client.interactions.create({
+  model: "${state.models.image}",
+  input: "${samplePrompt}"
+});
+
+// 4. Studio Voiceover (${state.models.tts})
+const tts = await client.models.generateContent({
+  model: "${state.models.tts}",
+  contents: "[excited] ${narration}"
+});`;
+      } else {
+        el.textContent =
+`curl -X POST "https://generativelanguage.googleapis.com/v1beta/interactions" \\
+  -H "x-goog-api-key: $GEMINI_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "model": "${state.models.brain}",
+    "input": "Build ${state.scenes.length} ${state.ratio} ${state.style} scenes for: ${state.projectTitle.replace(/"/g,'\\"')}"
+  }'`;
+      }
+    }
+    function copySdkCode() {
+      const txt = document.getElementById('sdk-code').textContent;
+      navigator.clipboard?.writeText(txt).then(() => showToast('Code copied!')).catch(() => showToast('Select and copy manually'));
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    }
+
+    init();
+  </script>
+</body>
+</html>

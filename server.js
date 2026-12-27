@@ -11,6 +11,11 @@ const __dirname = path.dirname(__filename);
 const app = express();
 app.use(cors());
 app.use(express.json({ limit: '15mb' }));
+app.get('/CineGemini-AI-Studio.apk', (_req, res) => {
+  res.setHeader('Content-Type', 'application/vnd.android.package-archive');
+  res.setHeader('Content-Disposition', 'attachment; filename="CineGemini-AI-Studio.apk"');
+  res.sendFile(path.join(__dirname, 'public', 'CineGemini-AI-Studio.apk'));
+});
 app.use(express.static(path.join(__dirname, 'public')));
 
 const PORT = Number(process.env.PORT || 8080);

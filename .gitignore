@@ -5,3 +5,6 @@ dist/
 media/
 *.log
 .DS_Store
+*.jks
+*.keystore
+android/build/
