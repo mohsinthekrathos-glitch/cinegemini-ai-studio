@@ -13,7 +13,8 @@ app.use(cors());
 app.use(express.json({ limit: '15mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
-const PORT = process.env.PORT || 3000;
+const PORT = Number(process.env.PORT || 8080);
+const HOST = process.env.K_SERVICE ? '0.0.0.0' : '127.0.0.1';
 
 // Official SDK v3.12+ defaults to v1; opt into v1beta so Lyria 4, Gemini 3.8 TTS,
 // Nano Banana 3 (8K/PNG/alpha), Transcribe 1, and Live Interactions work seamlessly.
@@ -266,7 +267,7 @@ app.get('*', (_req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
-app.listen(PORT, () => {
+app.listen(PORT, HOST, () => {
   console.log(`CineGemini AI Studio running at http://localhost:${PORT}`);
   console.log(`API Key configured: ${Boolean(process.env.GEMINI_API_KEY) ? 'YES' : 'NO (Preview Mode active)'}`);
 });

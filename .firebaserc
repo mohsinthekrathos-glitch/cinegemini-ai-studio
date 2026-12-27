@@ -1,0 +1,6 @@
+{
+  "projects": {
+    "default": "ecstatic-jar-qtpdm",
+    "production": "ecstatic-jar-qtpdm"
+  }
+}
